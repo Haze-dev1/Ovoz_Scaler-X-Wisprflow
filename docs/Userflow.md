@@ -84,6 +84,8 @@ Plan 1 implements steps 1–2 and the backend retry state. The scenario and hist
 7. At the deadline, if still unacknowledged, create Sunita's and then Rakesh's actions in that order. This same-deadline fallback is a documented prototype assumption; there is no invented second timeout.
 8. Acknowledgement cancels unsent timeout actions. Existing sent or failed actions remain in the audit trail. Acknowledgement does not automatically resolve the incident.
 
+In the synthetic demo, an identified consenting participant may volunteer a full BP pair after interruption. Ovoz reads it back without resuming routine questions. Only explicit confirmation adds numeric evidence to the same incident; it does not create a second handoff.
+
 **Success state:** The red event has visible, durable handoff and acknowledgement evidence, or an unresolved status with the fallback actions.
 
 **Errors:** Hangup, duplicate webhooks, worker restart, and transfer failure must not drop the incident or resend duplicate alerts. No unverified model interpretation may downgrade a reported red flag.
@@ -94,7 +96,7 @@ Plan 1 implements steps 1–2 and the backend retry state. The scenario and hist
 
 1. Create one scheduled check-in per patient and local date with a unique idempotency key.
 2. Skip opted-out patients and avoid starting a second call while one is active. Manual calls use the same active-call guard; repeated button requests reuse the same creation key.
-3. Busy, no answer, wrong person, or incomplete disconnect schedules a callback 30 minutes later within the same three-attempt budget.
+3. Busy, no answer, wrong person, or incomplete disconnect schedules a callback 30 minutes later within the same three-attempt budget. If a red incident already interrupted the call, preserve the incident and follow UF5 instead of reopening routine questions.
 4. After the initial attempt plus at most two retries, mark contact unsuccessful and notify Rakesh and Sunita. This is an operational follow-up, not a clinical red flag.
 5. A completed call cancels remaining retries. A next-day routine reminder joins the next day's scheduled check-in when times coincide.
 6. Refusal or later withdrawal cancels unsent scheduled calls and retries. Preserve the minimum consent/outcome record, with no family health summary from a refused conversation.
