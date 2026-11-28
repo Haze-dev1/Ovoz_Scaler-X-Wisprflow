@@ -96,9 +96,9 @@ h3 { font-size: 1rem; }
 .history select { appearance: none; max-width: 100%; padding-inline-end: 2rem; }
 .history svg { position: absolute; inset-inline-end: .625rem; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--muted); }
 .record-status { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin-block: .5rem .75rem; }
-#record .status.normal { background: var(--normal-bg); color: var(--normal); }
-#record .status.warning { background: var(--warning-bg); color: var(--warning); }
-#record .status.red { background: var(--urgent-bg); color: var(--urgent); }
+.status.normal { background: var(--normal-bg); color: var(--normal); }
+.status.warning { background: var(--warning-bg); color: var(--warning); }
+.status.red { background: var(--urgent-bg); color: var(--urgent); }
 .rows { list-style: none; padding: 0; margin-top: .5rem; }
 .rows > li { border-top: 1px solid var(--rule); padding-block: .875rem; }
 .rows > li:last-child { padding-bottom: 0; }
@@ -112,6 +112,18 @@ h3 { font-size: 1rem; }
 .rows p, .rows h3 span { color: var(--muted); }
 .rows h3 span { font-weight: 400; }
 .rows p { margin-top: .25rem; }
+.follow-up-list, .recipient-actions { list-style: none; padding: 0; }
+.follow-up-item, .family-preview { background: var(--ground); padding: .75rem; margin-top: .75rem; border-radius: var(--radius); overflow-wrap: anywhere; }
+.follow-up-item .button { margin-top: .75rem; }
+.follow-up-links { display: flex; flex-wrap: wrap; gap: .25rem .75rem; margin-block: .5rem; }
+.follow-up-item a { color: var(--action); text-underline-offset: .18em; }
+.recipient-actions li { border-top: 1px solid var(--rule); padding-block: .375rem; overflow-wrap: anywhere; }
+.recipient-actions { margin-top: .5rem; }
+.completion { margin-top: .75rem; }
+.completion textarea { display: block; width: 100%; padding: .5rem; background: var(--paper); color: var(--ink); border: 1px solid var(--control); border-radius: var(--radius); font: inherit; resize: vertical; }
+.saved-note { white-space: pre-wrap; }
+.action-feedback:empty { margin: 0; }
+.evidence-note { background: var(--selected); padding: .75rem; margin-top: .5rem; overflow-wrap: anywhere; }
 
 .skip-link { position: absolute; top: .5rem; left: .5rem; transform: translateY(calc(-100% - 1rem)); background: var(--paper); color: var(--action); padding: .75rem; border-radius: var(--radius); z-index: 1; }
 .skip-link:focus { transform: none; }

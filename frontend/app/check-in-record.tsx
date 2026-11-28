@@ -1,7 +1,7 @@
 import { ChevronDown } from "lucide-react";
 import { useEffect, useState } from "react";
 
-type Summary = {
+export type Summary = {
   id: string;
   origin: "manual" | "scheduled" | "scenario";
   created_at: string;
@@ -13,6 +13,7 @@ type Summary = {
 type Event = {
   id: string;
   sequence: number;
+  occurred_at: string;
   speaker: "assistant" | "patient" | "operator" | "system";
   payload:
     | { type: "utterance"; text: string }
@@ -27,18 +28,32 @@ type Reading = {
   candidate: { value: number | null; systolic: number | null; diastolic: number | null; unit: "mg/dL" | "mmHg" };
 };
 
-type Detail = Summary & {
+export type Action = {
+  action_key: string; incident_id: string | null; recipient_role: "family" | "asha" | "doctor";
+  purpose: string; mode: "demo" | "live"; status: "created" | "simulated" | "attempted" | "delivered" | "failed" | "cancelled";
+  failure_reason: string | null;
+  payload: {
+    outcome?: string; due?: number;
+    doses?: { taken: number; missed: number; unclear: number; unanswered: number };
+    missed?: { medicine: string; reason: string }[];
+    readings?: Record<string, { state: string; value?: number; systolic?: number; diastolic?: number; unit?: string }>;
+    symptoms?: Record<string, string>; reasons?: string[];
+  };
+};
+
+export type Detail = Summary & {
   patient_id: string;
   mode: "demo" | "live";
   events: Event[];
   doses: { id: string; medicine: string; response: { status: "taken" | "missed" | "unclear"; reason: string | null } | null }[];
   readings: Reading[];
+  actions: Action[];
 };
 
 type Load<T> = { kind: "loading" | "error" } | { kind: "ready"; data: T };
-const historyLimit = 25;
-const checkInId = /^[a-f0-9]{32}$/;
-const label = (value: string) => value.charAt(0).toUpperCase() + value.slice(1).replaceAll("_", " ");
+export const historyLimit = 25;
+export const checkInId = /^[a-f0-9]{32}$/;
+export const label = (value: string) => value.charAt(0).toUpperCase() + value.slice(1).replaceAll("_", " ");
 const language = (text: string) => /\p{Script=Devanagari}/u.test(text) ? "hi" : undefined;
 
 export async function read<T>(route: string, signal: AbortSignal): Promise<T> {
@@ -47,18 +62,28 @@ export async function read<T>(route: string, signal: AbortSignal): Promise<T> {
   return response.json();
 }
 
-function useRecordRead<T>(route: string) {
+export function useRecordRead<T>(route: string | null, revision = 0, poll = false) {
   const [attempt, setAttempt] = useState(0);
-  const [result, setResult] = useState<Load<T>>({ kind: "loading" });
+  const [saved, setSaved] = useState<{ route: string | null; result: Load<T> }>({ route, result: { kind: "loading" } });
   useEffect(() => {
+    if (route === null) return;
+    const path = route;
     const controller = new AbortController();
-    read<T>(route, controller.signal).then(
-      (data) => { if (!controller.signal.aborted) setResult({ kind: "ready", data }); },
-      () => { if (!controller.signal.aborted) setResult({ kind: "error" }); },
-    );
-    return () => controller.abort();
-  }, [route, attempt]);
-  return { result, retry: () => { setResult({ kind: "loading" }); setAttempt((value) => value + 1); } };
+    let timer: ReturnType<typeof setTimeout>;
+    async function refresh() {
+      try {
+        const data = await read<T>(path, controller.signal);
+        if (!controller.signal.aborted) setSaved({ route: path, result: { kind: "ready", data } });
+      } catch {
+        if (!controller.signal.aborted) setSaved({ route: path, result: { kind: "error" } });
+      }
+      if (poll && !controller.signal.aborted) timer = setTimeout(refresh, 1500);
+    }
+    void refresh();
+    return () => { controller.abort(); clearTimeout(timer); };
+  }, [route, attempt, revision, poll]);
+  const result: Load<T> = saved.route === route ? saved.result : { kind: "loading" };
+  return { result, retry: () => { setSaved({ route, result: { kind: "loading" } }); setAttempt((value) => value + 1); } };
 }
 
 function readingText(reading: Reading | undefined) {
@@ -70,8 +95,9 @@ function readingText(reading: Reading | undefined) {
   return `${reading.kind === "glucose" ? value : `${systolic}/${diastolic}`} ${unit} — Confirmed`;
 }
 
-function SavedRecord({ id, patientId }: { id: string; patientId: string }) {
-  const { result, retry } = useRecordRead<Detail>(`check-ins/${id}`);
+function SavedRecord({ result, retry, patientId, source, clock }: {
+  result: Load<Detail>; retry: () => void; patientId: string; source?: string; clock: Intl.DateTimeFormat;
+}) {
   if (result.kind !== "ready") return <ReadStatus kind={result.kind} noun="check-in" retry={retry} />;
 
   const detail = result.data;
@@ -87,8 +113,12 @@ function SavedRecord({ id, patientId }: { id: string; patientId: string }) {
   // The detail API returns acceptance order; only utterance events are transcript turns.
   const transcript = detail.events.filter(({ payload }) => payload.type === "utterance");
   const taken = detail.doses.filter(({ response }) => response?.status === "taken").length;
+  const evidence = source ? detail.events.find(({ id }) => id === source) : undefined;
   return (
     <>
+      {evidence && <p className="evidence-note"><strong>Saved evidence · {label(evidence.speaker)} · Event {evidence.sequence}</strong><br />
+        {evidence.payload.type === "symptom" ? label(evidence.payload.symptom) : label(evidence.payload.type)} · <time dateTime={evidence.occurred_at}>{clock.format(new Date(evidence.occurred_at))}</time>
+      </p>}
       <div className="record-status meta" aria-label="Saved call status">
         <span>Lifecycle: {label(detail.lifecycle)}</span>
         <span>Outcome: {detail.outcome ? label(detail.outcome) : "Not recorded"}</span>
@@ -130,7 +160,7 @@ function SavedRecord({ id, patientId }: { id: string; patientId: string }) {
   );
 }
 
-function ReadStatus({ kind, noun, retry }: { kind: "loading" | "error"; noun: string; retry: () => void }) {
+export function ReadStatus({ kind, noun, retry }: { kind: "loading" | "error"; noun: string; retry: () => void }) {
   return <div className="record-status">
     <p role="status" className={kind === "error" ? "recovery" : "meta"}>
       {kind === "loading" ? `Loading saved ${noun}…` : `Couldn’t load saved ${noun}.`}
@@ -139,38 +169,29 @@ function ReadStatus({ kind, noun, retry }: { kind: "loading" | "error"; noun: st
   </div>;
 }
 
-export function CheckInRecord({ patientId, timezone }: { patientId: string; timezone: string }) {
-  const { result, retry } = useRecordRead<Summary[]>(`check-ins?${new URLSearchParams({ patient_id: patientId, mode: "demo", limit: String(historyLimit) })}`);
-  const [selected, setSelected] = useState<string | null>(null);
-  useEffect(() => {
-    const id = new URLSearchParams(window.location.search).get("check-in");
-    if (id && checkInId.test(id)) setSelected(id);
-  }, []);
+export function CheckInRecord({ patientId, timezone, list, detail, id, source, select }: {
+  patientId: string; timezone: string; list: { result: Load<Summary[]>; retry: () => void }; detail: { result: Load<Detail>; retry: () => void };
+  id?: string; source?: string; select: (id: string) => void;
+}) {
+  const { result, retry } = list;
   const history = result.kind === "ready" ? result.data : [];
-  const id = selected ?? history[0]?.id;
   const date = new Intl.DateTimeFormat("en-IN", { timeZone: timezone, dateStyle: "medium", timeStyle: "short" });
   return <section id="record" tabIndex={-1} className="surface" aria-labelledby="record-title">
     <div className="section-heading">
       <h2 id="record-title">Check-in record</h2>
       <label className="history">
         <span className="sr-only">Check-in history</span>
-        <select value={id ?? ""} disabled={!history.length} onChange={(event) => {
-          const next = event.target.value;
-          const url = new URL(window.location.href);
-          url.searchParams.set("check-in", next);
-          window.history.replaceState(window.history.state, "", url);
-          setSelected(next);
-        }}>
+        <select value={id ?? ""} disabled={!history.length} onChange={(event) => select(event.target.value)}>
           {!id && <option value="">{result.kind === "ready" ? "No check-ins" : "History unavailable"}</option>}
           {id && !history.some((item) => item.id === id) && <option value={id}>Linked check-in</option>}
-          {history.map((item) => <option key={item.id} value={item.id}>{date.format(new Date(item.created_at))} · {label(item.origin)}</option>)}
+          {history.map((item) => <option key={item.id} value={item.id}>#{item.id.slice(0, 6)} · {label(item.origin)} · {date.format(new Date(item.created_at))}</option>)}
         </select>
         <ChevronDown aria-hidden="true" />
       </label>
     </div>
     {result.kind !== "ready" ? <ReadStatus kind={result.kind} noun="history" retry={retry} /> : <>
       {history.length > 0 && <p className="meta">Latest {history.length} in {timezone}</p>}
-      {id ? <SavedRecord key={id} id={id} patientId={patientId} /> : <p className="record-status muted">No saved check-ins yet. Replay is not connected.</p>}
+      {id ? <SavedRecord {...detail} patientId={patientId} source={source} clock={date} /> : <p className="record-status muted">No saved check-ins yet. Choose a scenario to start.</p>}
     </>}
   </section>;
 }
