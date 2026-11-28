@@ -1,0 +1,12 @@
+# Ovoz documentation
+
+| Document | Purpose |
+| --- | --- |
+| [Product](product.md) | Users, scope, requirements, safety boundaries, and completion criteria |
+| [User flows](Userflow.md) | Patient, caregiver, ASHA, doctor, demo, and failure paths |
+| [Implementation plans](plans/README.md) | Five ordered, detailed execution prompts |
+| [Source review](references/README.md) | Reviewed inputs, conflicts, and assumptions |
+
+Status on 2026-11-28: planning only. Every feature is unimplemented. The source files are preserved in [references](references/README.md); they provide context rather than proof of working integrations or clinical, legal, or market claims. Product and user-flow decisions in these docs govern the planned hackathon build where older notes disagree.
+
+Branch and PR rules live in the root [README](../README.md). Agent instructions contain only the two requested skills.

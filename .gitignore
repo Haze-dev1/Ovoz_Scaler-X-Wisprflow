@@ -1,0 +1,19 @@
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+
+# OS, dependencies and generated output
+.DS_Store
+node_modules/
+.next/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+coverage/
+playwright-report/
+test-results/
+build/
+dist/
+.data/
