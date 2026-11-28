@@ -32,7 +32,8 @@ Checked means observed in this plan branch, not merged or issue closed. Replace 
 | [x] | #5 Hindi wrapping, visible focus, severity text, reduced motion | [Styles](../../frontend/app/globals.css); temporary Hindi sample and local font verified, visible 2px focus, text states, reduced motion. Saved severity rendering waits for #11. |
 | [x] | #5 backend loading, empty/unconnected and error; no invented delivery | [Root route](../../frontend/app/page.tsx); Chromium delayed API, unavailable backend and keyboard recovery; disabled controls and honest unconnected copy |
 | [x] | #5 focused verification and maintenance docs | [Production and browser evidence](#5-shell-checkpoint), TRD/tracker/changelog |
-| [ ] | #11 saved record and recipient panels show patient, reason, source, age, mode and action outcomes | Pending #5/#9/#10; actual API route/component paths, saved transcript/doses/readings/task/incident assertions and browser review |
+| [x] | #11 prep: read synthetic history, ordered transcript and structured record | [Read-only panel](../../frontend/app/check-in-record.tsx); [OpenAPI and browser evidence](#saved-record-read-checkpoint) |
+| [ ] | #11 recipient panels show patient, reason, source, age, mode and action outcomes | Pending #9/#10; task/incident/action assertions and browser review |
 | [ ] | #11 task completion and correct incident acknowledgement survive reload; separate resolution | Pending; API persistence assertions plus browser reload and explicit resolve |
 | [ ] | #11 duplicate/error handling and usable keyboard flow | Pending; repeat submission and injected read/mutation failure checks in browser/API |
 | [ ] | #11 focused verification and maintenance docs | Pending; focused checks, TRD/tracker/changelog |
@@ -43,7 +44,7 @@ Checked means observed in this plan branch, not merged or issue closed. Replace 
 
 ## Browser acceptance cases
 
-Only the #5 shell case has run so far; see the limitations in [shell evidence](#5-shell-checkpoint). These cases come from the scenario table above, the [TRD](../TRD.md#verification-and-acceptance-mapping), and [UF1–UF5](../Userflow.md#uf1-key-free-judge-entry). Start with a fresh synthetic dataset and no keys. Use the actual integrated API and browser; field names, request shapes and selectors come from the merged code, not this plan. For #11 before replay controls exist, seed via supported event ingestion, not final-state writes. For #12, start the three main runs from the browser controls and confirm in code review that the fixtures use the shared dialogue/event/rule path.
+The #5 shell and independent [saved-record reads](#saved-record-read-checkpoint) have been verified. Recipient and replay cases remain pending. These cases come from the scenario table above, the [TRD](../TRD.md#verification-and-acceptance-mapping), and [UF1–UF5](../Userflow.md#uf1-key-free-judge-entry). Start with a fresh synthetic dataset and no keys. Use the actual integrated API and browser; field names, request shapes and selectors come from the merged code, not this plan. For #11 before replay controls exist, seed via supported event ingestion, not final-state writes. For #12, start the three main runs from the browser controls and confirm in code review that the fixtures use the shared dialogue/event/rule path.
 
 | Case | Browser steps and expected result | Saved result to compare |
 | --- | --- | --- |
@@ -59,6 +60,13 @@ Only the #5 shell case has run so far; see the limitations in [shell evidence](#
 **Timing evidence.** For each main replay record the backend acceptance time of the decisive event (normal completion, first warning trigger, and chest-pain report respectively) and first browser visibility of its initial saved follow-up (family preview, ASHA task, doctor incident). Use a common real clock or a synchronized trace; record the run/event/action IDs and elapsed time, which must be under 60 seconds. Also verify the saved transcript and final/partial record in the browser and on reload. The red ingestion check proves *immediate creation* separately from browser rendering; the acknowledgement deadline is a separate persisted timer, not the start or end of the visibility measurement. Record exact candidate SHA, commands, and observed results or failures when these cases run.
 
 ## Verification evidence
+
+### Saved record read checkpoint
+
+- Merged `a0d182dd8ea0b3b42cf58dc7e154b94c0f60d8d2`; resolved tracker/changelog conflicts without dropping prior activity rows. UI verified at `2bad71eb9fc3243ff0dc10d0fbe259b34153f984`. Backend `GET /openapi.json` returned the `CheckInSummary[]`/`CheckInDetail` GET schemas; no backend or proxy changes.
+- `env -i PATH="$PATH" HOME="$HOME" OVOZ_PORT=3036 COMPOSE_PROJECT_NAME=ovoz-plan3-reads docker compose up --build -d --wait` passed with no `.env` or provider keys. Next.js and TypeScript passed. `docker run --rm --network none -v "$PWD/backend:/app/backend:ro" ovoz-plan3-reads-backend python -m unittest -q test_records test_dialogue` passed 9 tests; first `docker compose exec` attempt could not import tests excluded from the runtime image.
+- Headless Chromium at 390 CSS px, using a temporary DevTools script (`node /tmp/ovoz-reads.mjs`): observed fresh empty history, then used the integrated creation and typed dialogue API outside the browser to save two synthetic runs. Browser used GET only. Compared newest-first history and selected ID across reload, partial/disconnected lifecycle and outcome, three taken due doses, confirmed glucose 120 mg/dL vs unclear BP after `BP 14`, and exact ordered transcript strings and Hindi markup against detail. No horizontal overflow or browser exceptions. Injected separate history/detail transport errors and both retry paths recovered. Initial DevTools connection probe raced startup; retry connected. Impeccable detector returned `[]`.
+- Only read-side prep verified. Recipient panels, human actions, incident routing and runnable scenario controls remain gated on #21; no issue closed and no CI pass claimed.
 
 ### #5 shell checkpoint
 
