@@ -25,7 +25,7 @@ def server(path):
         host, port = listener.getsockname()
         process = subprocess.Popen(
             [sys.executable, '-m', 'uvicorn', 'main:app', '--fd', str(listener.fileno()), '--log-level', 'warning'],
-            cwd=Path(__file__).parent, env=os.environ | {'DATABASE_PATH': str(path)},
+            cwd=Path(__file__).parent, env=os.environ | {'DATABASE_PATH': str(path), 'OVOZ_DEMO_WORKER': '0'},
             pass_fds=(listener.fileno(),), stderr=subprocess.PIPE, text=True,
         )
     try:
@@ -153,18 +153,18 @@ class RecordsTest(unittest.TestCase):
                                                    status='missed', reason='ran_out'))
                 http(events, 201, body=observation('dose-2', type='dose', opportunity_id=doses[1]['id'], status='unclear'))
                 http(events, 201, body=observation('consent', type='consent', state='granted', script_version='hi:v1'))
-                http(events, 201, body=observation('symptom', type='symptom', symptom='chest pain', reported=True))
-                http(events, 201, body=observation('mood', type='mood', report=None))
                 attempt_id = created['initial_attempt_id']
                 http(events, 201, body=observation('started', type='attempt_started') | {'attempt_id': attempt_id})
                 http(CREATE + '/' + other['id'] + '/events', 409, body=observation('started', type='attempt_started') |
                      {'attempt_id': other['initial_attempt_id']})
+                http(events, 201, body=observation('symptom', type='symptom', symptom='chest pain', reported=True))
+                http(events, 201, body=observation('mood', type='mood', report=None))
                 http(events, 201, body=observation('ended', type='call_outcome', outcome='disconnected') |
                      {'attempt_id': attempt_id})
                 snapshot = http(detail)
-                self.assertEqual((snapshot['lifecycle'], snapshot['outcome'], snapshot['severity']), ('partial', 'disconnected', None))
+                self.assertEqual((snapshot['lifecycle'], snapshot['outcome'], snapshot['severity']), ('partial', 'disconnected', 'red'))
                 self.assertEqual(snapshot['attempts'][0]['outcome'], 'disconnected')
-                self.assertEqual(snapshot['actions'], [])  # Routing is not part of #6.
+                self.assertEqual([action['purpose'] for action in snapshot['actions']], ['asha_follow_up', 'doctor_handoff'])
                 self.assertEqual(snapshot['doses'][0]['response']['reason'], 'ran_out')
                 self.assertEqual(snapshot['doses'][1]['response']['status'], 'unclear')
                 self.assertEqual(snapshot['doses'][2]['response'], None)
@@ -206,7 +206,7 @@ class RecordsTest(unittest.TestCase):
                     http(CREATE, 201, body=BASE, key='daily')
                 self.assertEqual(path.stat().st_ino, inode)
             with connection(path, write=True) as db:
-                self.assertEqual(db.execute('PRAGMA user_version').fetchone()[0], 1)
+                self.assertEqual(db.execute('PRAGMA user_version').fetchone()[0], 2)
                 self.assertEqual(db.execute('PRAGMA foreign_key_check').fetchall(), [])
                 self.assertEqual(db.execute('SELECT count(*) FROM demo_patients').fetchone()[0], 1)
                 self.assertEqual(db.execute('SELECT count(*) FROM check_ins').fetchone()[0], 1)

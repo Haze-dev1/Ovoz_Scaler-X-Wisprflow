@@ -95,7 +95,13 @@ class DialogueTest(unittest.TestCase):
             self.assertEqual((glucose['state'], glucose['candidate']['value']), ('unmeasured', None))
             self.assertEqual(len(payloads(saved, 'symptom')), 4)
             self.assertEqual(payloads(saved, 'mood')[0]['report'], 'मन ठीक था।')
-            self.assertEqual(saved['actions'], [])
+            self.assertEqual(saved['severity'], 'warning')
+            self.assertEqual([a['purpose'] for a in saved['actions']], ['asha_follow_up', 'family_summary'])
+            summary = saved['actions'][1]['payload']
+            self.assertEqual((summary['due'], summary['doses']), (3, {'taken': 2, 'missed': 1, 'unclear': 0, 'unanswered': 0}))
+            self.assertEqual(summary['missed'][0]['reason'], 'ran_out')
+            self.assertEqual(summary['readings']['glucose'], {'state': 'unmeasured'})
+            self.assertIn('ran_out', http('/api/tasks')[0]['reason'])
 
     def test_identity_privacy_refusal_and_durable_opt_out(self):
         with server(self.path) as http:
@@ -218,7 +224,7 @@ class DialogueTest(unittest.TestCase):
                 call.turn('unclear')
             self.assertEqual(call.turn('disconnect')['prompts'], [])
             saved = call.read()
-            self.assertEqual((saved['outcome'], saved['lifecycle'], saved['severity']), ('disconnected', 'partial', None))
+            self.assertEqual((saved['outcome'], saved['lifecycle'], saved['severity']), ('disconnected', 'partial', 'warning'))
             self.assertEqual([d['response']['status'] for d in saved['doses']], ['unclear', 'missed', 'taken'])
             self.assertEqual(saved['doses'][1]['response']['reason'], 'forgot')
             self.assertEqual(saved['readings'][0]['state'], 'unclear')
@@ -253,7 +259,7 @@ class DialogueTest(unittest.TestCase):
                     key = 'interruptions.red' if gate == 'confirm' else 'interruptions.synthetic_early_red'
                     self.assertEqual(result['prompts'], [dialogue.script_line(key)])
                     saved = call.read()
-                    self.assertEqual(saved['actions'], [])
+                    self.assertEqual([(a['purpose'], a['status']) for a in saved['actions']], [('doctor_handoff', 'created')])
                     self.assertEqual(payloads(saved, 'symptom'), [{'type': 'symptom', 'symptom': 'chest_pain', 'reported': True}])
                     if gate == 'confirm':
                         self.assertEqual(saved['readings'][0]['state'], 'candidate')
