@@ -6,7 +6,7 @@ Record meaningful repository and product changes under `Development` until a rel
 
 ### Added
 
-- Document the optional Plivo/Sarvam voice contract and add offline SDK, codec and service-constructor checks for #13/#14. No live endpoints or dependencies are enabled in Compose.
+- Document the optional Plivo/Sarvam voice contract and add offline SDK, codec and service-constructor checks for #13/#14. No live endpoints or dependencies are enabled in Compose. [Draft PR #23](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/23)
 
 - Key-free Ovoz entry screen, locked Next.js and FastAPI services, same-origin readiness and retry, and a persistent synthetic SQLite profile in production Docker Compose. [PR #20](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/20)
 

@@ -24,7 +24,7 @@ Keep [the TRD](TRD.md) aligned with technical changes and add a concise entry un
 | M1 | [Key-free foundation](plans/01-key-free-foundation.md) | completed | [PR #20](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/20): clean no-key production build, Chromium-to-FastAPI HTTP 200, SQLite restart, backend outage and recovery verified | Coordinator reviews and integrates #2 and #3 |
 | M2 | [Records, dialogue, rules](plans/02-records-dialogue-rules.md) | pending | No schema, API, rule evaluator, or job loop implemented | Start #6 after #2; follow issue dependencies |
 | M3 | [Dashboard scenarios](plans/03-dashboard-scenarios.md) | pending | No runnable dashboard or scenarios | Start design #4 after planning integration |
-| M4 | [Live voice](plans/04-live-voice-integrations.md) | in_progress | Public contracts and three offline SDK/media checks verified for #13/#14; runtime, account access, authorization and handset evidence unverified | Wait for #6 to wire #13, #8/#9 to wire #14, and #11 plus an authorized handset record for final dashboard evidence |
+| M4 | [Live voice](plans/04-live-voice-integrations.md) | in_progress | [Draft PR #23](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/23): public contracts and three offline SDK/media checks verified for #13/#14; runtime, account access, authorization and handset evidence unverified | Wait for #6 to wire #13, #8/#9 to wire #14, and #11 plus an authorized handset record for final dashboard evidence |
 | M5 | [Submission verification](plans/05-submission-verification.md) | pending | Runtime and original-code acceptance not yet met | Verify exact candidate after M1-M3; record M4 limits separately |
 
 ## GitHub work items
