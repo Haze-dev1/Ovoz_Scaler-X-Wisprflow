@@ -75,7 +75,7 @@ Use [the source review's assumptions](references/README.md#resolved-differences-
 | Red | Reported chest pain, breathlessness, fainting, or stroke signs; confirmed BP systolic >=180 OR diastolic >=120; confirmed glucose <70 or >400 mg/dL | Open one incident immediately, attempt doctor handoff, track acknowledgement |
 | Warning | Any missed dose, side effect, unclear required answer, two consecutive local dates with no confirmed reading; confirmed BP systolic 160-179 OR diastolic 100-119; glucose 250-400 mg/dL, when no red rule matches | Create or update ASHA follow-up task and include accurate family summary |
 | Normal | Complete check-in with no matching red/warning rule | Family summary; no ASHA warning or doctor incident |
-| Incomplete | Wrong person, unanswered, busy, refused, disconnected, or unfinished | Preserve actual outcome; retries or opt-out follow UF6; never label reassuringly normal |
+| Incomplete | Wrong person, unanswered, busy, refused, disconnected, or unfinished | Preserve actual outcome; retries or opt-out follow UF6. Keep any existing red incident in UF5 instead of scheduling routine callbacks; never label an incomplete check-in reassuringly normal |
 
 Red outranks warning. Red detection runs during the call; post-call extraction cannot delay it. An unconfirmed number stays unconfirmed and prompts clarification. A report of a red-flag symptom still interrupts immediately even if readings are unavailable. The language model does not select severity or invent missing fields.
 

@@ -1,30 +1,66 @@
+import asyncio
+import logging
 import os
 import sqlite3
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+from functools import partial
 from pathlib import Path
 from typing import Annotated
 
 from fastapi import FastAPI, Header, HTTPException, Query
 from fastapi.responses import JSONResponse
 
+import dialogue
+import follow_up
+import jobs
 import live_boundary
 import records
 from record_models import (
     AppendEvent, CheckInDetail, CheckInSummary, CreateCheckIn, CreatedCheckIn,
-    Key, Mode, Patient, RecordID, SavedEvent,
+    DialogueCheckpoint, FollowUp, FollowUpTask, Incident, Key, Mode, Patient, RecordID, SavedEvent,
 )
 
 DATABASE_PATH = Path(os.environ.get('DATABASE_PATH', '.data/ovoz.sqlite3'))
 NOT_FOUND = {404: {'description': 'Record not found'}}
 CONFLICT = {409: {'description': 'Incompatible key reuse or conflicting record'}}
+LOG = logging.getLogger(__name__)
+
+
+def utc_now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+async def run_worker(worker: jobs.Worker, stop: asyncio.Event) -> None:
+    while not stop.is_set():
+        try:
+            await asyncio.to_thread(worker.tick)
+        except (sqlite3.Error, HTTPException):
+            LOG.exception('Synthetic job tick failed')
+        try:
+            await asyncio.wait_for(stop.wait(), timeout=1)
+        except TimeoutError:
+            pass
+
+
+def routing_hook() -> records.OnEvents:
+    return partial(jobs.on_events, accelerated=os.environ.get('OVOZ_DEMO_ACK_ACCELERATED') == '1')
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     records.initialize(DATABASE_PATH)
     async with live_boundary.lifespan(app, DATABASE_PATH):
-        yield
+        stop = asyncio.Event()
+        task = None
+        if os.environ.get('OVOZ_DEMO_WORKER', '1') == '1':
+            task = asyncio.create_task(run_worker(jobs.Worker(DATABASE_PATH, utc_now), stop))
+        try:
+            yield
+        finally:
+            if task is not None:
+                stop.set()
+                await task
 
 
 app = FastAPI(title='Ovoz', lifespan=lifespan)
@@ -58,8 +94,14 @@ def patient(patient_id: Key) -> Patient:
 @app.post('/api/check-ins', status_code=201,
           responses=NOT_FOUND | CONFLICT | {403: {'description': 'Live records are disabled'}})
 def create_check_in(request: CreateCheckIn, idempotency_key: Annotated[Key, Header()]) -> CreatedCheckIn:
+    if idempotency_key.startswith(jobs.SCHEDULE_PREFIX):
+        raise HTTPException(422, 'Idempotency key is reserved for scheduled work')
+    now = utc_now()
     with records.connection(DATABASE_PATH, write=True) as db:
-        return records.create_check_in(db, idempotency_key, request, datetime.now(timezone.utc))
+        call = records.create_check_in(db, idempotency_key, request, now)
+        if request.origin == 'scheduled':
+            jobs.register_scheduled(db, call, now)
+        return call
 
 
 @app.get('/api/check-ins')
@@ -81,4 +123,32 @@ def read_check_in(check_in_id: RecordID) -> CheckInDetail:
 @app.post('/api/check-ins/{check_in_id}/events', status_code=201, responses=NOT_FOUND | CONFLICT)
 def append_event(check_in_id: RecordID, request: AppendEvent) -> SavedEvent:
     with records.connection(DATABASE_PATH, write=True) as db:
-        return records.append_event(db, check_in_id, request, datetime.now(timezone.utc))
+        if request.source in (dialogue.SOURCE, records.WORKER_SOURCE) or isinstance(request.payload, (DialogueCheckpoint, FollowUp)):
+            raise HTTPException(422, 'Source or payload is reserved for internal events')
+        if dialogue.is_managed(db, check_in_id):
+            raise HTTPException(409, 'Use the dialogue route for this check-in')
+        return records.append_event(db, check_in_id, request, utc_now(), on_events=routing_hook())
+
+
+@app.post('/api/check-ins/{check_in_id}/dialogue', status_code=201, responses=NOT_FOUND | CONFLICT)
+def dialogue_turn(check_in_id: RecordID, request: dialogue.Turn) -> dialogue.TurnResult:
+    with records.connection(DATABASE_PATH, write=True) as db:
+        return dialogue.handle_turn(db, check_in_id, request, utc_now(), on_events=routing_hook())
+
+
+@app.get('/api/tasks')
+def list_tasks() -> list[FollowUpTask]:
+    with records.connection(DATABASE_PATH) as db:
+        return follow_up.tasks(db)
+
+
+@app.get('/api/incidents')
+def list_incidents() -> list[Incident]:
+    with records.connection(DATABASE_PATH) as db:
+        return follow_up.visible_incidents(db)
+
+
+@app.post('/api/incidents/{incident_id}/acknowledge', responses=NOT_FOUND)
+def acknowledge_incident(incident_id: RecordID) -> Incident:
+    with records.connection(DATABASE_PATH, write=True) as db:
+        return follow_up.acknowledge(db, incident_id, utc_now())

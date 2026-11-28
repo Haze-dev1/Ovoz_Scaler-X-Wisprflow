@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 
 const backend = process.env.BACKEND_URL ?? "http://127.0.0.1:8000";
 const checkInPath = /^check-ins\/[a-f0-9]{32}$/;
-const eventPath = /^check-ins\/[a-f0-9]{32}\/events$/;
+const checkInPostPath = /^check-ins\/[a-f0-9]{32}\/(events|dialogue)$/;
+const incidentAckPath = /^incidents\/[a-f0-9]{32}\/acknowledge$/;
 const headers = { "Cache-Control": "no-store" };
 
 async function proxy(request: Request, { params }: RouteContext<"/api/[...path]">) {
@@ -10,8 +11,8 @@ async function proxy(request: Request, { params }: RouteContext<"/api/[...path]"
   const route = path.join("/");
   const post = request.method === "POST";
   const allowed = post
-    ? route === "check-ins" || (path.length === 3 && eventPath.test(route))
-    : route === "health" || route === "capabilities" ||
+    ? route === "check-ins" || (path.length === 3 && (checkInPostPath.test(route) || incidentAckPath.test(route)))
+    : route === "health" || route === "capabilities" || route === "tasks" || route === "incidents" ||
       (path.length === 2 && route === "patients/kamla-devi") ||
       route === "check-ins" || (path.length === 2 && checkInPath.test(route));
   if (!allowed) {

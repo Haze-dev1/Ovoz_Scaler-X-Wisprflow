@@ -8,7 +8,7 @@ updated: 2026-11-28
 
 ## Status and authority
 
-The foundation implements the demo entry screen, readiness paths, and a synthetic SQLite fixture. Issue #6 adds persistent check-ins and ordered, structured event ingestion. Dialogue, rules, follow-up execution, the care-team dashboard, and live integrations remain acceptance contracts. See [the tracker](tracker.md) for verification evidence.
+The key-free foundation serves the entry screen and readiness paths. The backend includes persistent check-ins, synthetic Hindi dialogue and reading confirmation, deterministic synthetic follow-up, and one durable demo worker. The care-team dashboard and live integrations are separate. See [the tracker](tracker.md) for verification evidence.
 
 [Product](product.md) defines intended behavior and scope. [User flows](Userflow.md) define interaction paths. This TRD defines technical contracts, while [plans](plans/README.md) define build order and [the tracker](tracker.md) records observed progress. Historical source conflicts and prototype-policy assumptions remain in [the source review](references/README.md).
 
@@ -67,7 +67,7 @@ Use responsive layouts, clear hierarchy, readable Hindi/Latin typography, access
 - Backend liveness is independent of external services. Demo readiness requires initialized local storage and usable API routes; missing live credentials are capability status, not global unhealthiness.
 - Dependency locks and compatible runtime image versions are required before runtime acceptance. Live speech-model downloads must not occur on the key-free startup path.
 
-The Compose project sets server-only `BACKEND_URL=http://backend:8000`; it publishes no backend port. `DATABASE_PATH` defaults to `/data/ovoz.sqlite3` in the backend image and `.data/ovoz.sqlite3` for a host process. The Compose project only reads optional `OVOZ_PORT` to override the frontend host port. No provider variables are read or SDKs installed in the foundation.
+The Compose project sets server-only `BACKEND_URL=http://backend:8000`; it publishes no backend port. `DATABASE_PATH` defaults to `/data/ovoz.sqlite3` in the image and `.data/ovoz.sqlite3` on a host. `OVOZ_PORT` overrides the frontend port. `OVOZ_DEMO_ACK_ACCELERATED=1` selects a labelled 60-second acknowledgement window for new demo incidents (default: 15 minutes); it never changes saved deadlines. No provider variables or SDKs are used.
 
 Proposed settings include `OVOZ_MODE`, `DATABASE_PATH`, `STORAGE_BACKEND`, `LIVE_SCHEDULER_ENABLED`, `PUBLIC_BASE_URL`, an explicit test-recipient allowlist, and optional provider credential/model settings. Final names must match code, Compose, and `.env.example`. Use `demo` as the safe default, validate settings server-side, and expose only readiness booleans/reasons to the browser.
 
@@ -100,11 +100,13 @@ Use parameterized queries, foreign keys, short transactions, and schema versioni
 
 Schema version 1 upgrades the foundation's unversioned `demo_patients` table in place, preserving its existing profile fields. A fresh file follows the same migration. Schema, synthetic recipients and prescriptions, and `PRAGMA user_version` commit together; subsequent startups do not reseed. Reads open SQLite read-only; write connections enable foreign keys and use `BEGIN IMMEDIATE` so key lookups, sequence allocation, event insertion and projection changes serialize. A detail read uses one snapshot.
 
-Creation commits a pending check-in, initial attempt and immutable due-opportunity snapshot. For scheduled check-ins the cutoff is the patient's local routine time on that date; manual and scenario use their creation instant. Each opportunity is one prescribed schedule occurrence, not one prescription row. A null dose response means no observation (distinct from an explicit unclear response).
+Schema version 2 adds JSON preview payloads to recipient actions, a unique ASHA task per check-in, and an incident evidence join with same-check-in foreign keys. Upgrade runs in place in the same write transaction; it does not reseed version 1 data or retroactively generate incidents from historical events.
 
-Typed event payloads retain observations and provenance; dose and reading tables point to the current event, avoiding duplicate numeric data. A replacement dose or reading references the current source event for that field. It never rewrites the original. Numeric readings start as candidates; a separate patient confirmation can apply only to the current complete candidate. A correction clears current confirmation, and partial BP can never be confirmed. Read `readings[].state` and `confirmation_event_id`, not the numeric candidate alone, when integrating a rule evaluator. Reported symptoms and mood are independent events (null means unclear); no raw audio or rule evaluation is accepted by these handlers.
+Creation commits a pending check-in, initial attempt and immutable due-opportunity snapshot. Daily work uses the 09:00 patient-local cutoff; distinct-time reminders use their configured routine cutoff. Manual and scenario calls use creation time. Each opportunity is a schedule occurrence, not a prescription row. No dose response means unanswered, distinct from explicit unclear, taken or missed.
 
-The schema stores nullable severity and rule reasons, ASHA tasks and completion audit, doctor incidents and separate acknowledgement/resolution events, ordered recipient actions, and due jobs with deduplication and claim fields. #9–10 own creating and processing that work. No route in #6 sends a call or message; only synthetic patients and demo check-ins are accessible.
+Typed event payloads retain observations and provenance; dose and reading tables point to the current event. A replacement references the current source event and never rewrites the original. Patient confirmation applies only to the current complete candidate. A correction clears current confirmation; partial BP cannot be confirmed. Rules read the confirmed projection, not candidate numbers. Symptom and mood reports have explicit uncertainty; no raw audio or caller-supplied severity is accepted.
+
+The schema separates nullable check-in severity and lifecycle, ASHA follow-up and completion audit, doctor incidents and acknowledgement/resolution receipts, ordered recipient actions, and leased due jobs. Only synthetic patients and demo check-ins are exposed.
 
 Enforce uniqueness for scheduled patient/local-date check-ins, provider/source events, dose responses per opportunity/check-in, incident per check-in, and recipient action purpose per incident/check-in and recipient. Scenario runs have independent run IDs so repeated fixtures do not collide with daily scheduling. Prevent concurrent active call attempts for a patient.
 
@@ -125,6 +127,7 @@ The following `/api` routes are the proposed browser-facing contract. Next.js fo
 | `GET /api/check-ins` | Bounded history; patient/mode filter and pagination |
 | `GET /api/check-ins/{id}` | Saved state, ordered events, structured data, related actions |
 | `POST /api/check-ins/{id}/events` | Accept one validated event; require source/event ID; red rules run before response |
+| `POST /api/check-ins/{id}/dialogue` | Start or advance one synthetic dialogue attempt with a typed observation and a stable turn key |
 | `GET /api/tasks` | ASHA follow-up list with priority and state |
 | `POST /api/tasks/{id}/complete` | Audited task completion, safe to repeat |
 | `GET /api/incidents` | Unresolved and historical doctor incidents |
@@ -132,11 +135,15 @@ The following `/api` routes are the proposed browser-facing contract. Next.js fo
 | `POST /api/incidents/{id}/resolve` | Separate audited human resolution action |
 | `POST /api/providers/{provider}/callbacks` | Provider-authenticated, validated, deduplicated events; exact route may vary by verified SDK |
 
-Implemented routes and exact models are available from backend `GET /openapi.json`. The Next.js proxy allowlists the three foundation GETs and the four check-in operations; it forwards query parameters and the creation idempotency header, preserves expected application statuses, and returns a generic 503 on transport failure or a three-second upstream timeout. The entry screen still renders and offers a retry when the backend is down.
+Implemented routes and exact models are available from backend `GET /openapi.json`. The Next.js proxy allowlists the foundation and check-in paths, `GET /api/tasks`, `GET /api/incidents`, and `POST /api/incidents/{id}/acknowledge`. It preserves expected application statuses, forwards query parameters and the creation idempotency header, and returns generic 503 on transport failure or a three-second timeout. Task completion and incident resolution mutations belong to #11.
 
 - `POST /api/check-ins` requires `Idempotency-Key` scoped to a patient. The body specifies `patient_id`, `local_date` (`YYYY-MM-DD`), `origin`, optional `mode` (default `demo`), and `scenario_run_id` exactly when origin is `scenario`. A reused scheduled date or scenario run with a different creation key returns 409. An intentional new synthetic run uses a new run ID and key.
 - `POST /api/check-ins/{id}/events` uses `(check-in ID, source, source_event_id)` as its required event key. Supply a timezone-aware `occurred_at`, `speaker`, discriminated `payload`, and any `attempt_id` or `corrects_event_id`. The server assigns a separate stable event ID and sequence. It normalizes timestamps to UTC; acceptance order, not the caller's timestamps, defines sequence. Both POSTs return 201 with the same immutable result on a matching replay, even after later changes or restart.
 - `GET /api/check-ins` uses `patient_id` and `mode` filters, `limit` (1–100, default 25) and `offset` (default 0). It returns newest first, with ID as the tiebreaker. Detail returns attempts by number, events by sequence, dose opportunities by due time, readings by kind, and actions by persisted sequence.
+- `POST /api/check-ins/{id}/dialogue` takes `attempt_id`, a stable `key`, and an `observation` tagged by `kind`. Start with `{"kind":"start"}` and no `after_turn_id`; send each later turn with the latest returned `turn_id` as `after_turn_id`. The 201 result contains `turn_id`, `step`, and ordered Hindi `prompts`. Matching retries replay this result after restart. Changed input under the same key, a stale prompt, or a finished attempt is 409; an observation that does not answer the current prompt is 422. Direct record appends and dialogue turns cannot be mixed on the same check-in via public routes.
+- `GET /api/tasks` returns `id`, `check_in_id`, `patient_id`, `reason`, `priority`, `state`, timestamps, and nullable completion audit fields. `GET /api/incidents` returns `id`, `check_in_id`, `source_event_id`, `rule_reasons`, `created_at`, `handoff_state`, `acknowledgement_due_at`, `accelerated_demo`, `evidence[]` (`event_id`, `reason`), and nullable acknowledgement and resolution receipts (`id`, `kind`, `actor`, `method`, `occurred_at`, `note`).
+- `POST /api/incidents/{id}/acknowledge` returns the incident. Send JSON `{}` through the same-origin proxy. The synthetic endpoint records fixed `demo-doctor`/`dashboard` identity once and does not accept an actor from the client. Acknowledgement is independent of handoff and resolution.
+- Check-in detail action `payload` is typed in OpenAPI as `ActionPayload`. `family_summary` (completed) and `partial_summary` (incomplete warning) contain `due`, `doses` (`taken`, `missed`, `unclear`, `unanswered`), `missed[]` (medicine, routine, reason), `readings`, `symptoms`, `outcome`, and `reasons`. Numeric fields are present only for confirmed readings. Symptom states are `reported`, `denied`, `unclear`, and `not_asked`; absent evidence is not a denial. `asha_follow_up` contains `reasons`; `contact_unsuccessful` contains `attempts` and `outcome`. A `created` action has not been simulated or sent.
 
 Repeated matching idempotency keys return the original result. Reusing a key with incompatible payload returns 409. Missing records return 404; invalid payloads return 422 or the framework's documented validation response. Authentication and authorization failures use 401/403 as appropriate. Provider failures return a safe error code/message and request ID, with no stack trace or credential value. A failed provider action remains persisted for inspection.
 
@@ -146,54 +153,12 @@ The [Plan 4 provider contract](plans/04-live-voice-integrations.md#plivo-contrac
 
 Follow [UF2](Userflow.md#uf2-patient-check-in) and [UF3](Userflow.md#uf3-confirmation-and-unclear-answers). Verify identity before health questions, persist first-call consent, and honour withdrawal. Spoken text stays in versioned Hindi assets. Recognition failures use shorter repeats, then explicit unclear data after three failures. Confidence is optional and never replaces number read-back.
 
-A conversation model may propose schema-validated candidates. It cannot select severity, infer consent, fabricate a dose response, or downgrade an existing incident. Red symptoms interrupt synthetic steps, including greeting or dose collection. Before identity and consent, live red routing remains disabled pending the privacy and emergency-response decision. After both gates, a reported red symptom interrupts any live step. A medical question records a human follow-up request without prescribing advice.
+The [Hindi script](../scripts/hi.json) has seven steps and is copied into the backend image with no provider initialization. The server stores its version on an explicit consent receipt. Wrong-person and refusal paths close neutrally; refusal or withdrawal blocks future calls and cancels existing unsent synthetic work. Unclear identity or consent is not agreement. The [synthetic acceptance fixtures](../backend/tests/fixtures/hi-dialogue.json) describe dialogue turns and saved outcomes.
 
-Use a pure deterministic evaluator implementing [the product routing contract](product.md#routing-contract-for-synthetic-tests). Return severity plus all triggering reasons. Red outranks warning; confirmed numbers and explicit reported symptoms remain distinct inputs. Threshold values are synthetic prototype policy pending clinical review, not medical guidance. Unit and boundary tests must cover the [routing boundary matrix](plans/02c-routing-jobs.md).
+Speech adapters submit normalized observations, not arbitrary state changes. No general Hindi parser or live transport is enabled here. The dialogue handler stores assistant prompts as utterances and each turn checkpoint in the existing ordered event log; it stores no raw pre-identity or pre-consent replies. Numeric read-back precedes an explicit affirmation tied to that current prompt. A correction creates a new candidate and needs fresh agreement. Partial BP cannot be confirmed; a refusal to provide a measured value or exhausted clarification stores `unclear`, not `unmeasured`. A medical question writes a `follow_up` event without dosing advice.
 
-## Scheduling and acknowledgement
+**Unresolved live boundary:** Before identity verification or before consent is established, an unsolicited red symptom may be from the wrong person or from someone who did not authorize sharing. Do not enable live routing for these turns or attach the report to the intended patient's record or notify their recipients. The approved response wording, handling of the report, and any authorized recipient route need an explicit decision before enabling this branch. Test live red interruption only with an identified, consenting participant.
 
-- One daily check-in is due at 09:00 Asia/Kolkata for an eligible consenting patient.
-- Initial call plus at most two callbacks, 30 minutes apart, is the whole retry budget. Restart and midnight do not reset it. Completion/withdrawal cancels unsent retries.
-- Failed contact after the third attempt creates family and ASHA operational follow-up, not a clinical red flag.
-- A forgotten-dose reminder joins the next day's routine call when due times coincide. Never recommend a catch-up dose.
-- A red incident immediately attempts doctor handoff. Store its acknowledgement deadline at creation: 15 minutes normally, 60 seconds only in labelled accelerated demo mode.
-- At deadline, create Sunita then Rakesh actions if still unacknowledged. This same-deadline ordering follows the recorded prototype assumption. No additional timeout is implied.
-- Acknowledgement and timeout handling must serialize on the incident. Cancel only unsent work; retain attempted/delivered/failed actions. Acknowledgement does not resolve the incident automatically.
+An explicit red symptom interrupts synthetic dialogue even before identity or consent, using a neutral prompt in those steps. It opens an incident in the turn transaction. A confirmed red reading replaces the next routine prompt with the same interruption. In `red`, an identified participant with granted consent may volunteer a full `bp` pair; `red_bp_confirm` reads it back. A distinct `yes` to that prompt confirms it, adding evidence to the same incident; no or unclear leaves the candidate unconfirmed. Either path returns to `red` and never resumes routine questions. Disconnect closes the attempt without losing the incident; a red check-in does not schedule routine callbacks.
 
-Use an injectable clock for verification so 30-minute retries and 15-minute deadlines can be tested without waiting. Actual scheduling uses persisted timezone-aware timestamps.
-
-## Security and provider boundaries
-
-The no-key public demo contains synthetic records only. Its mutations must be confined to synthetic data and simulated actions. It cannot access live records or activate real calls/messages. Reject live operations server-side when live mode is disabled.
-
-Enabling live data requires an authenticated operator boundary and authorization on each patient/task/incident operation. Derive the actor from the trusted session or service identity, never a caller-supplied role string. Use framework-supported sessions/authentication when that scope is implemented. Cookie-based mutations require CSRF protection. A private test setup must still authenticate control endpoints and restrict outbound recipients; public live deployment is outside this hackathon scope.
-
-Validate destinations against an explicit authorized allowlist. Authenticate callbacks using verified provider signatures and expected URL/body semantics; validate size and shape before applying state. Replay suppression complements signature verification. Limit live call-creation requests and use timeouts. Keep media transport controls separate from public demo routes.
-
-When explicitly configured, the private Plivo control plane adds `plivo_intents` and `plivo_nonces` to the same SQLite DB without changing the core records schema version. Transactional reservations reuse shared `check_ins`/`attempts`; `attempts.provider_call_id` is bound only by a signed matching callback. Replay digests and transport phase commit together; terminal phases never reopen. An atomic dispatch claim is non-repeatable, including after restart. A held, inconclusive attempt has no timer-based release, and there is no CDR query/dispatcher in this checkpoint. The demo API still reads/writes synthetic records only.
-
-Secrets stay server-side. Render transcript/notes as inert text; keep same-origin browser requests and avoid wildcard credentialed CORS. Redact logs and errors; store no raw recordings by default. Do not put real health records, contacts, or credentials in Git, screenshots, or tracker evidence. Real-data retention/deletion policy is unresolved and must be settled before enrolling patients.
-
-Optional Supabase setup includes migrations and operation-specific RLS policies in the same change. Service credentials never reach the browser. Switching storage must be explicit; migrating existing records or dual writing is outside the initial prototype.
-
-## Verification and acceptance mapping
-
-| Requirement | Required evidence | Plan |
-| --- | --- | --- |
-| P1, UF1 | Fresh checkout, no `.env` or keys, Compose build, actual main screen on 3000 | [1](plans/01-key-free-foundation.md), [5](plans/05-submission-verification.md) |
-| P2/P3, UF2/UF3 | Confirmation, corrections, uncertainty, consent, due-dose counting, partial outcomes | [records](plans/02-records-dialogue-rules.md), [dialogue](plans/02b-dialogue.md) |
-| P4, UF4/UF5 | Immediate incident, correct task/recipient, deduplication, timeout/acknowledgement race | [routing and jobs](plans/02c-routing-jobs.md), [3](plans/03-dashboard-scenarios.md) |
-| P5, UF1/UF4 | Three browser scenarios, saved records, visible status and initial actions within one minute | [3](plans/03-dashboard-scenarios.md) |
-| P6, UF6 | Local-date uniqueness, bounded retries, opt-out cancellation, restart recovery | [routing and jobs](plans/02c-routing-jobs.md) |
-| P7, UF7 | Authorized handset call and separate evidence for audio, handoff, acknowledgement, storage, messaging | [4](plans/04-live-voice-integrations.md) |
-| Submission | Public repo/default main, exact candidate SHA, original-code evidence, checks and limitations | [5](plans/05-submission-verification.md) |
-
-No benchmark result is claimed yet. Target synthetic event-to-visible-action latency under one minute and a live call under three minutes while respecting pauses. Browser observation, API/database assertions, and restart tests prove different requirements; no one check substitutes for the others.
-
-## Open implementation decisions
-
-[Plan 4](plans/04-live-voice-integrations.md#speech-and-package-selection) records publicly documented provider contracts and offline-compatible candidate packages. Account eligibility, authenticated API/model access, public ingress and handset caller ID remain unverified. Use Pipecat core with the shared Ovoz dialogue, not the incompatible Pipecat Flows release. Operator reservation auth is implemented for a private host process; a patient/care-team live authorization system, pre-identity/pre-consent live red policy, live emergency wording and real-data retention are pending. Track evidence and blockers in [the tracker](tracker.md). Missing provider access must not block the key-free build.
-
-## Maintenance
-
-Update this TRD when implemented architecture, API schemas, durable states, configuration, or constraints change. Update related product/user-flow decisions explicitly. Record actual progress and checks in [docs/tracker.md](tracker.md) and meaningful changes in [CHANGELOG.md](../CHANGELOG.md). Preserve historical source documents unchanged.
+**Routing seam (#9):** The application calls `dialogue.handle_turn(db, check_in_id, turn, now, on_events=...)` inside `records.connection(..., write=True)`. On a new accepted turn the optional synchronous callback receives `(db, check_in_id, tuple[SavedEvent, ...])` once after domain events and their projections, in saved sequence order, before assistant prompts and checkpoint are saved. The tuple may be empty for a prompt-only turn. Return `True` to replace the next routine prompt with red interruption (e.g. on confirmed numeric red). Matching replay and rejected turns do not call it; an exception rolls back the turn, projections, and any callback writes. It must not commit, open another transaction, or dispatch. #9 wires it at composition and owns evaluation plus action writes; #10 owns job processing.

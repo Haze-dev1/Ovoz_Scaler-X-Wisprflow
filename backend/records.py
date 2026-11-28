@@ -1,6 +1,6 @@
 import json
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import closing, contextmanager
 from datetime import datetime, time, timezone
 from pathlib import Path
@@ -15,7 +15,9 @@ from record_models import (
     Dose, Mode, Patient, Reading, SavedEvent,
 )
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
+WORKER_SOURCE = 'routing-worker'
+OnEvents = Callable[[sqlite3.Connection, str, tuple[SavedEvent, ...]], bool | None]
 DEMO_PATIENT = ('kamla-devi', 'Kamla Devi', 67, 'Sitapur, Uttar Pradesh', 'Asia/Kolkata')
 CHECK_IN_COLUMNS = '''c.id, c.patient_id, c.local_date, c.origin, c.scenario_run_id, c.mode,
     c.lifecycle, c.outcome, c.severity, c.rule_reasons, c.created_at, c.updated_at, c.started_at, c.ended_at'''
@@ -38,40 +40,50 @@ def connection(path: Path, *, write: bool = False, create: bool = False) -> Iter
         yield db
 
 
+def migrate(db: sqlite3.Connection, filename: str) -> None:
+    # executescript would commit the current transaction before running the migration.
+    statement = ''
+    for line in Path(__file__).with_name(filename).read_text().splitlines(keepends=True):
+        statement += line
+        if sqlite3.complete_statement(statement):
+            db.execute(statement)
+            statement = ''
+    if statement.strip():
+        raise RuntimeError(f'Incomplete migration: {filename}')
+
+
+def seed(db: sqlite3.Connection) -> None:
+    db.execute('''INSERT INTO demo_patients (id, name, age, location, timezone)
+        VALUES (?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING''', DEMO_PATIENT)
+    patient_id = DEMO_PATIENT[0]
+    db.executemany('INSERT INTO recipients VALUES (?, ?, ?)', (
+        (patient_id, 'family', 'Rakesh'), (patient_id, 'asha', 'Sunita'),
+        (patient_id, 'doctor', 'Dr. Sharma'),
+    ))
+    db.executemany('INSERT INTO prescriptions VALUES (?, ?, ?, ?)', (
+        ('metformin', patient_id, 'Metformin 500 mg', 'safed lambi goli'),
+        ('amlodipine', patient_id, 'Amlodipine 5 mg', 'choti gulabi goli'),
+        ('glimepiride', patient_id, 'Glimepiride 1 mg', 'peeli goli'),
+    ))
+    db.executemany('INSERT INTO dose_times VALUES (?, ?, ?)', (
+        ('glimepiride', '07:30', 'before breakfast'), ('amlodipine', '08:00', 'after tea'),
+        ('metformin', '08:30', 'after breakfast'), ('metformin', '20:00', 'after dinner'),
+    ))
+
+
 def initialize(path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with connection(path, write=True, create=True) as db:
         version = db.execute('PRAGMA user_version').fetchone()[0]
         if version == SCHEMA_VERSION:
             return
-        if version != 0:
+        if version == 0:
+            migrate(db, 'records.sql')
+            seed(db)
+        elif version != 1:
             raise RuntimeError(f'Unsupported SQLite schema version: {version}')
-        # executescript would commit the current transaction before running the migration.
-        statement = ''
-        for line in Path(__file__).with_name('records.sql').read_text().splitlines(keepends=True):
-            statement += line
-            if sqlite3.complete_statement(statement):
-                db.execute(statement)
-                statement = ''
-        if statement.strip():
-            raise RuntimeError('Incomplete records migration')
-        db.execute('''INSERT INTO demo_patients (id, name, age, location, timezone)
-            VALUES (?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING''', DEMO_PATIENT)
-        patient_id = DEMO_PATIENT[0]
-        db.executemany('INSERT INTO recipients VALUES (?, ?, ?)', (
-            (patient_id, 'family', 'Rakesh'), (patient_id, 'asha', 'Sunita'),
-            (patient_id, 'doctor', 'Dr. Sharma'),
-        ))
-        db.executemany('INSERT INTO prescriptions VALUES (?, ?, ?, ?)', (
-            ('metformin', patient_id, 'Metformin 500 mg', 'safed lambi goli'),
-            ('amlodipine', patient_id, 'Amlodipine 5 mg', 'choti gulabi goli'),
-            ('glimepiride', patient_id, 'Glimepiride 1 mg', 'peeli goli'),
-        ))
-        db.executemany('INSERT INTO dose_times VALUES (?, ?, ?)', (
-            ('glimepiride', '07:30', 'before breakfast'), ('amlodipine', '08:00', 'after tea'),
-            ('metformin', '08:30', 'after breakfast'), ('metformin', '20:00', 'after dinner'),
-        ))
-        db.execute('PRAGMA user_version = 1')
+        migrate(db, 'records_v2.sql')
+        db.execute('PRAGMA user_version = 2')
 
 
 def ready(db: sqlite3.Connection) -> bool:
@@ -98,8 +110,10 @@ def read_patient(db: sqlite3.Connection, patient_id: str) -> Patient:
 def utc_text(value: datetime) -> str:
     return value.astimezone(timezone.utc).isoformat(timespec='microseconds')
 
-def create_check_in(db: sqlite3.Connection, key: str, request: CreateCheckIn, now: datetime) -> CreatedCheckIn:
-    return _create_check_in(db, key, request, now, patient_row(db, request.patient_id), mode='demo')
+def create_check_in(db: sqlite3.Connection, key: str, request: CreateCheckIn, now: datetime,
+                    *, scheduled_for: datetime | None = None) -> CreatedCheckIn:
+    return _create_check_in(db, key, request, now, patient_row(db, request.patient_id),
+                            mode='demo', scheduled_for=scheduled_for)
 
 
 def create_manual_live_check_in(db: sqlite3.Connection, key: str, patient_id: str, now: datetime) -> CreatedCheckIn:
@@ -115,7 +129,7 @@ def create_manual_live_check_in(db: sqlite3.Connection, key: str, patient_id: st
 
 
 def _create_check_in(db: sqlite3.Connection, key: str, request: CreateCheckIn, now: datetime,
-                     patient: sqlite3.Row, *, mode: Mode) -> CreatedCheckIn:
+                     patient: sqlite3.Row, *, mode: Mode, scheduled_for: datetime | None = None) -> CreatedCheckIn:
     canonical = request.model_dump_json()
     prior = db.execute('''SELECT c.id, c.created_at, c.request_json, a.id AS initial_attempt_id
         FROM check_ins c JOIN attempts a ON a.check_in_id = c.id AND a.number = 1
@@ -141,11 +155,11 @@ def _create_check_in(db: sqlite3.Connection, key: str, request: CreateCheckIn, n
         raise HTTPException(409, 'Scheduled date or scenario run already has a check-in')
 
     tz = ZoneInfo(patient['timezone'])
-    scheduled = datetime.combine(request.local_date, time.fromisoformat(patient['routine_time']), tzinfo=tz)
-    due_at = utc_text(scheduled) if request.origin == 'scheduled' else created_at
+    scheduled = datetime.combine(request.local_date, time(9), tzinfo=tz)
+    due_at = utc_text(scheduled_for or (scheduled if request.origin == 'scheduled' else now))
     db.execute('INSERT INTO attempts (id, check_in_id, patient_id, number, due_at) VALUES (?, ?, ?, 1, ?)',
                (attempt_id, check_in_id, request.patient_id, due_at))
-    cutoff = due_at if request.origin == 'scheduled' else created_at
+    cutoff = due_at
     for dose in db.execute(DOSE_SCHEDULE, (request.patient_id,)):
         due = utc_text(datetime.combine(request.local_date, time.fromisoformat(dose['local_time']), tzinfo=tz))
         if due <= cutoff:
@@ -196,8 +210,9 @@ def read_check_in(db: sqlite3.Connection, check_in_id: str) -> CheckInDetail:
         readings.append(CurrentReading(kind=row['kind'], candidate=observation, source_event_id=row['event_id'],
                                        confirmation_event_id=row['confirmation_event_id'],
                                        state='confirmed' if row['confirmation_event_id'] else observation.state))
-    actions = [dict(row) for row in db.execute('''SELECT action_key, incident_id, recipient_role, purpose, mode,
-        status, provider_id, failure_reason, created_at, updated_at FROM recipient_actions
+    actions = [dict(row) | {'payload': json.loads(row['payload'])} for row in db.execute('''
+        SELECT action_key, incident_id, recipient_role, purpose, mode, status, provider_id, failure_reason,
+            created_at, updated_at, payload FROM recipient_actions
         WHERE check_in_id = ? AND mode = 'demo' ORDER BY sequence''', args)]
     return CheckInDetail(**summary(check_in), attempts=attempts, events=list(events.values()),
                          doses=doses, readings=readings, actions=actions)
@@ -260,7 +275,8 @@ def project_event(db: sqlite3.Connection, check_in: sqlite3.Row, event: SavedEve
                        (lifecycle, occurred_at, payload.outcome, check_in_id))
 
 
-def append_event(db: sqlite3.Connection, check_in_id: str, request: AppendEvent, now: datetime) -> SavedEvent:
+def append_event(db: sqlite3.Connection, check_in_id: str, request: AppendEvent, now: datetime,
+                 *, on_events: OnEvents | None = None) -> SavedEvent:
     check_in = check_in_row(db, check_in_id)
     canonical = request.model_dump_json()
     prior = db.execute(f'''SELECT {EVENT_COLUMNS}, request_json FROM events
@@ -292,4 +308,6 @@ def append_event(db: sqlite3.Connection, check_in_id: str, request: AppendEvent,
          event.payload.candidate_event_id if isinstance(event.payload, Confirmation) else None, canonical))
     project_event(db, check_in, event, attempt)
     db.execute('UPDATE check_ins SET updated_at = ? WHERE id = ?', (utc_text(now), check_in_id))
+    if on_events is not None:
+        on_events(db, check_in_id, (event,))
     return event

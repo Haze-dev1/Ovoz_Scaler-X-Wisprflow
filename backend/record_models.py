@@ -2,6 +2,7 @@ from datetime import date, datetime, timezone
 from typing import Annotated, Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StrictBool, StrictInt, model_validator
+from typing_extensions import Required, TypedDict
 
 Key = Annotated[str, Field(min_length=1, max_length=128, pattern=r"^[\w.:/-]+$")]
 RecordID = Annotated[str, Field(pattern=r"^[0-9a-f]{32}$")]
@@ -181,8 +182,32 @@ class CallOutcome(Model):
     outcome: Outcome
 
 
-Payload = Annotated[Dose | Reading | Confirmation | Symptom | Mood | Utterance | Consent | AttemptStarted | CallOutcome,
-                    Field(discriminator='type')]
+DialogueStep = Literal['identity', 'consent', 'dose', 'missed_reason', 'glucose_measured',
+    'glucose_value', 'glucose_confirm', 'bp_measured', 'bp_value', 'bp_confirm',
+    'dizziness', 'chest_pain', 'breathlessness', 'swelling', 'mood', 'red', 'red_bp_confirm', 'closed']
+
+
+class FollowUp(Model):
+    type: Literal['follow_up']
+    reason: Literal['unclear', 'medical_question']
+    step: DialogueStep
+
+
+class DialogueCheckpoint(Model):
+    type: Literal['dialogue_checkpoint']
+    fingerprint: str
+    step: DialogueStep
+    identified: bool
+    failures: Annotated[int, Field(ge=0, le=2)]
+    opportunity_id: RecordID | None = None
+    prompt_count: Annotated[int, Field(ge=0)]
+
+
+
+Payload = Annotated[
+    Dose | Reading | Confirmation | Symptom | Mood | Utterance | Consent | AttemptStarted | CallOutcome |
+    FollowUp | DialogueCheckpoint, Field(discriminator='type'),
+]
 
 
 class AppendEvent(Model):
@@ -226,6 +251,42 @@ class CurrentDose(DoseOpportunity):
     source_event_id: RecordID | None
 
 
+class DoseCounts(TypedDict):
+    taken: int
+    missed: int
+    unclear: int
+    unanswered: int
+
+
+class MissedDoseSummary(TypedDict):
+    medicine: str
+    routine: str
+    reason: DoseReason
+
+
+class ReadingPreview(TypedDict, total=False):
+    state: Required[Literal['confirmed', 'candidate', 'unclear', 'unmeasured', 'not_asked']]
+    unit: Literal['mg/dL', 'mmHg']
+    value: int
+    systolic: int
+    diastolic: int
+    context: str
+
+
+SymptomState = Literal['reported', 'denied', 'unclear', 'not_asked']
+
+
+class ActionPayload(TypedDict, total=False):
+    outcome: Outcome
+    due: int
+    doses: DoseCounts
+    missed: list[MissedDoseSummary]
+    readings: dict[str, ReadingPreview]
+    symptoms: dict[str, SymptomState]
+    reasons: list[str]
+    attempts: int
+
+
 class RecipientAction(Model):
     action_key: str
     incident_id: RecordID | None
@@ -237,6 +298,49 @@ class RecipientAction(Model):
     failure_reason: str | None
     created_at: datetime
     updated_at: datetime
+    payload: ActionPayload
+
+
+class IncidentReceipt(Model):
+    id: RecordID
+    kind: Literal['acknowledged', 'resolved']
+    actor: str
+    method: str
+    occurred_at: datetime
+    note: str | None
+
+
+class IncidentEvidence(Model):
+    event_id: RecordID
+    reason: str
+
+
+class Incident(Model):
+    id: RecordID
+    check_in_id: RecordID
+    source_event_id: RecordID
+    rule_reasons: list[str]
+    created_at: datetime
+    handoff_state: str
+    acknowledgement_due_at: datetime
+    accelerated_demo: bool
+    acknowledgement: IncidentReceipt | None
+    resolution: IncidentReceipt | None
+    evidence: list[IncidentEvidence]
+
+
+class FollowUpTask(Model):
+    id: RecordID
+    check_in_id: RecordID
+    patient_id: Key
+    reason: str
+    priority: str
+    state: Literal['open', 'completed']
+    created_at: datetime
+    updated_at: datetime
+    completed_at: datetime | None
+    completed_by: str | None
+    completion_note: str | None
 
 
 class CheckInDetail(CheckInSummary):
