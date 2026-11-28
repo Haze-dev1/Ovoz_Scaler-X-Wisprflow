@@ -6,6 +6,8 @@ Record meaningful repository and product changes under `Development` until a rel
 
 ### Added
 
+- Added the responsive care-team shell, saved records and Hindi transcript, persisted follow-up actions, and three key-free replays through shared dialogue and routing. [PR #19](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/19)
+
 - Atomic synthetic routing and immediate red interruption, persistent incident evidence, due-dose family previews, and a durable SQLite worker for daily scheduling, retries, acknowledgement and timeout fallback. Recipient work is simulated; no external contact. [Draft PR #21](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/21)
 
 - Versioned SQLite check-in records and in-place foundation upgrade; validated, idempotent creation and event ingestion, ordered history, explicit uncertainty, and correction/confirmation provenance. [PR #25](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/25)

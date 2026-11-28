@@ -4,7 +4,7 @@ Ovoz is a Hindi voice check-in assistant for older Indians with diabetes or high
 
 ## Current status
 
-The key-free app serves the Ovoz entry screen and fictional profile. The backend persists check-ins and synthetic Hindi dialogue, creates simulated follow-up, and recovers scheduled work and acknowledgement deadlines from SQLite. Dashboard scenario replay and live integrations are separate.
+The key-free app opens the care-team dashboard for fictional patient Kamla Devi. Run **Normal**, **Ran out**, or **Chest pain + BP 190/110** to see saved Hindi call turns, structured results, and simulated follow-up. The ASHA task can be completed with a note; a doctor incident can be acknowledged and then resolved separately. No real call or message is sent. Live integrations are separate.
 
 Start with [the docs index](docs/README.md), [product requirements](docs/product.md), [user flows](docs/Userflow.md), and [technical requirements](docs/TRD.md). The [implementation handoffs](docs/plans/README.md) map each issue to its prerequisites and verification steps.
 
