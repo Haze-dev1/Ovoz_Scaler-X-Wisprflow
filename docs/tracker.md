@@ -5,7 +5,7 @@ updated: 2026-11-28
 ---
 # Implementation tracker
 
-This is the single progress record for Ovoz. Read it before implementation and update it after each meaningful change. Planning [PR #1](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/1) and key-free foundation [PR #20](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/20) are integrated into `development`. Plan 3 has a reviewable #4 design and is building #5 on the merged foundation.
+This is the single progress record for Ovoz. Read it before implementation and update it after each meaningful change. Planning [PR #1](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/1) and key-free foundation [PR #20](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/20) are integrated into `development`. Plan 3 has a reviewable #4 design and verified #5 shell on the merged foundation; saved records and actions are not wired.
 
 ## Maintenance rules
 
@@ -23,7 +23,7 @@ Keep [the TRD](TRD.md) aligned with technical changes and add a concise entry un
 | D3 | Agent workflow and small GitHub issues | completed | Full AGENTS.md workflow; 17 live issues #2-#18 verified; backlog indexed; 184 local links/anchors passed | Review planning PR #1, then start a dependency-ready issue |
 | M1 | [Key-free foundation](plans/01-key-free-foundation.md) | completed | [PR #20](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/20): clean no-key production build, Chromium-to-FastAPI HTTP 200, SQLite restart, backend outage and recovery verified | Coordinator reviews and integrates #2 and #3 |
 | M2 | [Records, dialogue, rules](plans/02-records-dialogue-rules.md) | pending | No schema, API, rule evaluator, or job loop implemented | Start #6 after #2; follow issue dependencies |
-| M3 | [Dashboard scenarios](plans/03-dashboard-scenarios.md) | blocked | [#4 design](plans/03-dashboard-design.md) reviewable; [browser acceptance cases](plans/03-dashboard-scenarios.md#browser-acceptance-cases-not-run) prepared, not run; no runnable dashboard | Review the design; start #5 once #2 lands in `development`. #11 waits for #5/#9/#10; #12 waits for #11/#8. |
+| M3 | [Dashboard scenarios](plans/03-dashboard-scenarios.md) | blocked | #4 design and [#5 shell evidence](plans/03-dashboard-scenarios.md#5-shell-checkpoint) in draft PR #19; no saved records/actions/replays | Review the shell; #11 waits for integrated #9/#10, then #12 waits for #11 and integrated #8. |
 | M4 | [Live voice](plans/04-live-voice-integrations.md) | pending | No live integration; provider access/capabilities unverified | Verify provider documentation and authorized test access when #3 and #6 land |
 | M5 | [Submission verification](plans/05-submission-verification.md) | pending | Runtime and original-code acceptance not yet met | Verify exact candidate after M1-M3; record M4 limits separately |
 
@@ -51,6 +51,7 @@ Use [the issue backlog](issues.md) for small topic tickets and dependency order.
 ### M3: Dashboard scenarios
 
 - [x] Both design skills used; [user tasks, layout hierarchy, design decisions, and library choices](plans/03-dashboard-design.md) recorded. [Design verification](plans/03-dashboard-scenarios.md#verification-evidence) is documented; runtime compatibility pending #5.
+- [x] Responsive care-team shell preserves key-free startup, real readiness and keyboard retry; unavailable replay/record actions are labelled as such. See [shell evidence](plans/03-dashboard-scenarios.md#5-shell-checkpoint).
 - [ ] Normal, Ran out, and Chest pain + BP 190/110 use the shared backend flow.
 - [ ] Transcript, structured records, and all recipient panels use saved state.
 - [ ] ASHA completion, doctor acknowledgement/resolution, and timeout paths work.
@@ -89,3 +90,4 @@ The foundation has no check-in scenarios, durable check-in records, or live inte
 | 2026-11-28 | M3 / #4 | Specified the care-team dashboard and mapped #4/#5/#11/#12 acceptance to design or pending code/test evidence. Verified skill outputs, published package files/peers, and token contrast; see [commands and results](plans/03-dashboard-scenarios.md#verification-evidence). | No browser or runtime checks; review #4 in the Plan 3 draft and pause for integrated #2 before #5. |
 | 2026-11-28 | M3 / acceptance prep | Documented browser steps and fixture/result assertions, including timing, duplicate replay, partial state, and incident targeting. Reviewed PR #20 read-only; no foundation code used. | Cases are not executed; #5 still waits for integrated #2. |
 | 2026-11-28 | M1 | [PR #20](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/20) implements #2 and #3. On clean `ad321fe` with no `.env` or provider variables, `docker compose config` and `docker compose up --build -d` passed with a fresh volume; Next.js compiled and passed TypeScript. Chromium at 1440×900 and 375×812 showed the Ovoz demo, `key not set`, and Kamla's synthetic profile; all three `/api` requests returned 200 and appeared in FastAPI logs. SQLite had one `kamla-devi` row and the same file inode before and after `docker compose restart`. With backend stopped, `/` stayed 200, `/api/health` returned 503 and keyboard retry recovered after backend start. Normal `docker compose down` retained the scratch volume. | Immediate probes during startup/restart returned a transient reset or 503 before readiness. Browser screenshot tooling timed out; Chromium CLI captures were reviewed instead. No live functionality verified. Coordinator owns review, merge, and issue closure. |
+| 2026-11-28 | M3 / #5 | Integrated `7e7a07e`; extended the root screen in `41a4a5a`. No-key Compose build and TypeScript passed. Reviewed wide/narrow Chromium, verified loading and 503→keyboard retry, Hindi wrapping, reduced motion and no invented results; [commands and test corrections](plans/03-dashboard-scenarios.md#5-shell-checkpoint). | Verified shell only. #11 waits for #9/#10, #12 for #11/#8; PR #19 stays draft. |

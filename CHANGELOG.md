@@ -6,7 +6,7 @@ Record meaningful repository and product changes under `Development` until a rel
 
 ### Added
 
-- Specified the care-team dashboard design for #4 and documented the Plan 3 browser acceptance cases and expected saved results for the shell, human actions, and shared scenario replays. [PR #19](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/19)
+- Replaced the demo entry layout with the responsive care-team shell (#4/#5), preserving backend readiness and keyboard retry. Replay controls and record/follow-up sections are explicitly unconnected; browser cases and expected saved outcomes are documented for #11/#12. [PR #19](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/19)
 
 - Key-free Ovoz entry screen, locked Next.js and FastAPI services, same-origin readiness and retry, and a persistent synthetic SQLite profile in production Docker Compose. [PR #20](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/20)
 
