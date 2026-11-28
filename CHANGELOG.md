@@ -6,7 +6,7 @@ Record meaningful repository and product changes under `Development` until a rel
 
 ### Added
 
-- Add an opt-in Plivo control plane for authenticated, allowlisted reservations, replay-safe call-status callbacks and durable reconciliation against shared records. Document the live voice contract and verify it with offline fixtures; no dispatch, media or provider dependencies are enabled in Compose. [Draft PR #23](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/23)
+- Add an opt-in Plivo control plane for authenticated, allowlisted reservations, replay-safe call-status callbacks and durable reconciliation against shared records. Document the live voice contract and verify it with offline fixtures; the crash-held operator resolution matrix specifies pending acceptance checks. No dispatch, media or provider dependencies are enabled in Compose. [Draft PR #23](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/23)
 
 - Versioned SQLite check-in records and in-place foundation upgrade; validated, idempotent creation and event ingestion, ordered history, explicit uncertainty, and correction/confirmation provenance. [PR #25](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/25)
 
