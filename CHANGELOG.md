@@ -6,7 +6,7 @@ Record meaningful repository and product changes under `Development` until a rel
 
 ### Added
 
-- Specified the care-team dashboard design for #4 and added the Plan 3 acceptance checklist for the shell, saved human actions, and shared scenario replays. [PR #19](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/19)
+- Specified the care-team dashboard design for #4 and documented the Plan 3 browser acceptance cases and expected saved results for the shell, human actions, and shared scenario replays. [PR #19](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/19)
 
 - 17 published GitHub issues #2-#18 and a local backlog index with small implementation topics, acceptance criteria, plan references, and dependency links. [PR #1](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/1)
 
