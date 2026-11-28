@@ -147,7 +147,7 @@ Implemented routes and exact models are available from backend `GET /openapi.jso
 
 Repeated matching idempotency keys return the original result. Reusing a key with incompatible payload returns 409. Missing records return 404; invalid payloads return 422 or the framework's documented validation response. Authentication and authorization failures use 401/403 as appropriate. Provider failures return a safe error code/message and request ID, with no stack trace or credential value. A failed provider action remains persisted for inspection.
 
-The [Plan 4 provider contract](plans/04-live-voice-integrations.md#plivo-contract) selects bidirectional Plivo WSS, 8 kHz G.711 μ-law and V3 HTTP/upgrade verification. The [optional HTTP control plane](plans/04-live-voice-integrations.md#implemented-http-boundary-13) reserves live attempts and authenticates call-status webhooks, but is unavailable in default Compose. It does not implement WSS media, place calls or send messages. Server-side scheduled events use the same validated application handlers without making artificial HTTP calls to themselves.
+[Plan 4](plans/04-live-voice-integrations.md#plivo-contract) selects bidirectional Plivo WSS, 8 kHz G.711 μ-law, and V3 HTTP/upgrade verification. The optional backend HTTP boundary reserves and reconciles transport attempts. The offline media adapter validates the upgrade signature and the first frame against the answered attempt before claiming one stream. No WebSocket route, outbound dispatcher or live speech pipeline is registered. Server-side scheduled events use the same validated application handlers without making artificial HTTP calls to themselves.
 
 ## Dialogue and rule execution
 
@@ -162,3 +162,59 @@ Speech adapters submit normalized observations, not arbitrary state changes. No 
 An explicit red symptom interrupts synthetic dialogue even before identity or consent, using a neutral prompt in those steps. It opens an incident in the turn transaction. A confirmed red reading replaces the next routine prompt with the same interruption. In `red`, an identified participant with granted consent may volunteer a full `bp` pair; `red_bp_confirm` reads it back. A distinct `yes` to that prompt confirms it, adding evidence to the same incident; no or unclear leaves the candidate unconfirmed. Either path returns to `red` and never resumes routine questions. Disconnect closes the attempt without losing the incident; a red check-in does not schedule routine callbacks.
 
 **Routing seam (#9):** The application calls `dialogue.handle_turn(db, check_in_id, turn, now, on_events=...)` inside `records.connection(..., write=True)`. On a new accepted turn the optional synchronous callback receives `(db, check_in_id, tuple[SavedEvent, ...])` once after domain events and their projections, in saved sequence order, before assistant prompts and checkpoint are saved. The tuple may be empty for a prompt-only turn. Return `True` to replace the next routine prompt with red interruption (e.g. on confirmed numeric red). Matching replay and rejected turns do not call it; an exception rolls back the turn, projections, and any callback writes. It must not commit, open another transaction, or dispatch. #9 wires it at composition and owns evaluation plus action writes; #10 owns job processing.
+
+Use a pure deterministic evaluator implementing [the product routing contract](product.md#routing-contract-for-synthetic-tests). Return severity plus all triggering reasons. Red outranks warning; confirmed numbers and explicit reported symptoms remain distinct inputs. Threshold values are synthetic prototype policy pending clinical review, not medical guidance. Unit and boundary tests must cover the [routing boundary matrix](plans/02c-routing-jobs.md).
+
+`jobs.on_events` composes the pure evaluator with `follow_up` and the call/job lifecycle. The same hook runs only on fresh direct records events or once per fresh dialogue turn; it writes reasons, incident provenance, recipient action intent and due jobs in the caller transaction, with no dispatch inside it. Red evidence accumulates on one incident even after corrections or disconnect. Warning work uses due opportunities and confirmed facts; the missing-reading rule compares distinct consecutive local dates for non-scenario work. Synthetic scenario reruns do not become a patient's longitudinal history. See the [integration acceptance matrix](plans/02c-routing-jobs.md#integration-acceptance-cases).
+
+## Scheduling and acknowledgement
+
+- One daily check-in is due at 09:00 Asia/Kolkata for an eligible consenting patient.
+- Initial call plus at most two callbacks, 30 minutes apart, is the whole retry budget. Restart and midnight do not reset it. Completion/withdrawal cancels unsent retries.
+- Failed contact after the third attempt creates family and ASHA operational follow-up, not a clinical red flag.
+- A forgotten-dose reminder joins the next day's routine call when due times coincide. Never recommend a catch-up dose.
+- A red incident immediately attempts doctor handoff. Store its acknowledgement deadline at creation: 15 minutes normally, 60 seconds only in labelled accelerated demo mode.
+- At deadline, create Sunita then Rakesh actions if still unacknowledged. This same-deadline ordering follows the recorded prototype assumption. No additional timeout is implied.
+- Acknowledgement and timeout handling must serialize on the incident. Cancel only unsent work; retain attempted/delivered/failed actions. Acknowledgement does not resolve the incident automatically.
+
+Use an injectable clock for verification so 30-minute retries and 15-minute deadlines can be tested without waiting. Actual scheduling uses persisted timezone-aware timestamps.
+
+The Uvicorn lifespan runs one synthetic worker. It creates eligible daily work at or after 09:00 local on the current date and claims persisted call, deadline, and action jobs in a write transaction. A 30-second lease and claim generation fence stale workers after restart. The simulation transaction rechecks cancellation, consent, active-call status, and lease ownership before applying an outcome; no provider is called. Autonomous calls simulate `no_answer` rather than inventing patient replies. Attempt numbering and retry times survive midnight and restarts. Active attempts, patient opt-outs, and duplicate creation/event keys cannot start a second call.
+
+Timeout and acknowledgement are serialized with `BEGIN IMMEDIATE`. Timeout queues ASHA then family in saved sequence. Acknowledgement stops a pending or claimed deadline and cancels only unsent fallback actions, including leased actions; already simulated or attempted outcomes stay in the audit. Simulated handoff changes handoff state only; it is never acknowledgement. Refusal or withdrawal also cancels a patient's unsent calls, recipient actions, and deadlines without erasing historical records. The demo worker never claims live work. The offline adapter writes `live` action intents and the normal incident deadline but does not enqueue live action, deadline or retry jobs. A provider hangup changes transport phase only; explicit media disconnect records a partial clinical attempt when applicable.
+
+## Security and provider boundaries
+
+The no-key public demo contains synthetic records only. Its mutations must be confined to synthetic data and simulated actions. It cannot access live records or activate real calls/messages. Reject live operations server-side when live mode is disabled.
+
+Enabling live data requires an authenticated operator boundary and authorization on each patient/task/incident operation. Derive the actor from the trusted session or service identity, never a caller-supplied role string. Use framework-supported sessions/authentication when that scope is implemented. Cookie-based mutations require CSRF protection. A private test setup must still authenticate control endpoints and restrict outbound recipients; public live deployment is outside this hackathon scope.
+
+Validate destinations against an explicit authorized allowlist. Authenticate callbacks using verified provider signatures and expected URL/body semantics; validate size and shape before applying state. Replay suppression complements signature verification. Limit live call-creation requests and use timeouts. Keep media transport controls separate from public demo routes.
+
+Opt-in private startup adds `plivo_intents`, `plivo_nonces` and `plivo_streams` in shared SQLite. Reservations reuse the shared records, and signed callbacks bind provider IDs without redialing or changing clinical state. Stream authorization is one-shot and durable; an inconclusive claim stays held. Default demo APIs, including dialogue, still read/write only synthetic records. See [the reconciliation acceptance matrix](plans/04-live-voice-integrations.md#crash-held-attempt-reconciliation-acceptance-matrix) for pending operator and provider evidence.
+
+Secrets stay server-side. Render transcript/notes as inert text; keep same-origin browser requests and avoid wildcard credentialed CORS. Redact logs and errors; store no raw recordings by default. Do not put real health records, contacts, or credentials in Git, screenshots, or tracker evidence. Real-data retention/deletion policy is unresolved and must be settled before enrolling patients.
+
+Optional Supabase setup includes migrations and operation-specific RLS policies in the same change. Service credentials never reach the browser. Switching storage must be explicit; migrating existing records or dual writing is outside the initial prototype.
+
+## Verification and acceptance mapping
+
+| Requirement | Required evidence | Plan |
+| --- | --- | --- |
+| P1, UF1 | Fresh checkout, no `.env` or keys, Compose build, actual main screen on 3000 | [1](plans/01-key-free-foundation.md), [5](plans/05-submission-verification.md) |
+| P2/P3, UF2/UF3 | Confirmation, corrections, uncertainty, consent, due-dose counting, partial outcomes | [records](plans/02-records-dialogue-rules.md), [dialogue](plans/02b-dialogue.md) |
+| P4, UF4/UF5 | Immediate incident, correct task/recipient, deduplication, timeout/acknowledgement race | [routing and jobs](plans/02c-routing-jobs.md), [3](plans/03-dashboard-scenarios.md) |
+| P5, UF1/UF4 | Three browser scenarios, saved records, visible status and initial actions within one minute | [3](plans/03-dashboard-scenarios.md) |
+| P6, UF6 | Local-date uniqueness, bounded retries, opt-out cancellation, restart recovery | [routing and jobs](plans/02c-routing-jobs.md) |
+| P7, UF7 | Authorized handset call and separate evidence for audio, handoff, acknowledgement, storage, messaging | [4](plans/04-live-voice-integrations.md) |
+| Submission | Public repo/default main, exact candidate SHA, original-code evidence, checks and limitations | [5](plans/05-submission-verification.md) |
+
+No benchmark result is claimed yet. Target synthetic event-to-visible-action latency under one minute and a live call under three minutes while respecting pauses. Browser observation, API/database assertions, and restart tests prove different requirements; no one check substitutes for the others.
+
+## Open implementation decisions
+
+Account/model access, handset caller ID/KYC, authenticated public ingress, live emergency wording, per-operator audit identity and real-data retention remain unverified or pending. [Plan 4](plans/04-live-voice-integrations.md) records public contracts and offline package checks; Pipecat core reuses Ovoz's shared dialogue instead of Pipecat Flows. Track evidence and blockers in [the tracker](tracker.md). Missing provider access may block live-call verification but must not block the key-free build.
+
+## Maintenance
+
+Update this TRD when implemented architecture, API schemas, durable states, configuration, or constraints change. Update related product/user-flow decisions explicitly. Record actual progress and checks in [docs/tracker.md](tracker.md) and meaningful changes in [CHANGELOG.md](../CHANGELOG.md). Preserve historical source documents unchanged.

@@ -90,6 +90,9 @@ def initialize(path: Path):
         db.execute('''CREATE TABLE IF NOT EXISTS plivo_nonces (
             nonce TEXT PRIMARY KEY, delivery_hash BLOB NOT NULL
         )''')
+        db.execute('''CREATE TABLE IF NOT EXISTS plivo_streams (
+            attempt_id TEXT PRIMARY KEY REFERENCES plivo_intents(attempt_id), stream_id TEXT NOT NULL UNIQUE
+        )''')
 
 
 @asynccontextmanager

@@ -120,7 +120,8 @@ class Exchange:
     def save(self, speaker: str, event_type: str, /, *, corrects: str | None = None, **fields) -> SavedEvent:
         event = records.append_event(self.db, self.detail.id, AppendEvent(
             source=SOURCE, source_event_id=f'{self.event_key}:{len(self.events)}', attempt_id=self.turn.attempt_id,
-            speaker=speaker, occurred_at=self.now, corrects_event_id=corrects, payload={'type': event_type, **fields}), self.now)
+            speaker=speaker, occurred_at=self.now, corrects_event_id=corrects, payload={'type': event_type, **fields}),
+            self.now, mode=self.detail.mode)
         self.events.append(event)
         return event
 
@@ -282,8 +283,13 @@ class Exchange:
         elif opted_out and step != 'identity':
             self.end('refused', 'interruptions.opt_out')
         elif kind == 'red_symptom':
-            self.save('patient', 'symptom', symptom=observation.symptom, reported=True)
-            self.red(early=step in ('identity', 'consent'))
+            permitted = self.identified and consent_state == 'granted'
+            if self.detail.mode == 'live' and not permitted:
+                # Do not store the report, imply a handoff, or let later consent route it retroactively.
+                self.clarify()
+            else:
+                self.save('patient', 'symptom', symptom=observation.symptom, reported=True)
+                self.red(early=step in ('identity', 'consent'))
         elif kind == 'withdraw':
             self.end('failed', 'identity.unverified')
         elif kind == 'unclear' or (self.turn.confidence is not None and self.turn.confidence < 0.8):
@@ -366,12 +372,9 @@ class Exchange:
 
 
 def handle_turn(db: sqlite3.Connection, check_in_id: str, turn: Turn, now: datetime,
-                *, on_events: records.OnEvents | None = None) -> TurnResult:
-    """Accept one turn in a caller-owned write transaction. The hook must not commit or dispatch."""
-    detail = records.read_check_in(db, check_in_id)
-    # #6 exposes demo records only. Do not reuse synthetic early-red behavior in live mode.
-    if detail.mode != 'demo':
-        raise HTTPException(403, 'Live dialogue is disabled')
+                *, on_events: records.OnEvents | None = None, mode: records.Mode = 'demo') -> TurnResult:
+    """Accept one turn in a caller-owned write transaction. Live callers authenticate before entry."""
+    detail = records.read_check_in(db, check_in_id, mode=mode)
     attempt = next((a for a in detail.attempts if a.id == turn.attempt_id), None)
     if attempt is None:
         raise HTTPException(422, 'Attempt does not belong to this check-in')
@@ -403,7 +406,7 @@ def handle_turn(db: sqlite3.Connection, check_in_id: str, turn: Turn, now: datet
         raise HTTPException(409, 'Turn does not answer the latest prompt')
 
     exchange = Exchange(db, detail, turn, now, event_key, previous.payload if previous else None)
-    consent_state = records.patient_row(db, detail.patient_id)['consent_state']
+    consent_state = records.patient_row(db, detail.patient_id, mode=mode)['consent_state']
     opted_out = consent_state in ('refused', 'withdrawn')
     early = exchange.step in ('identity', 'consent')
     if previous is None:
@@ -416,7 +419,7 @@ def handle_turn(db: sqlite3.Connection, check_in_id: str, turn: Turn, now: datet
     else:
         exchange.answer(turn.observation, consent_state)
 
-    if on_events is not None:
+    if on_events is not None and (mode == 'demo' or (exchange.identified and not early and consent_state == 'granted')):
         route_red = on_events(db, check_in_id, tuple(exchange.events))
         if route_red and exchange.step not in ('red', 'red_bp_confirm', 'closed'):
             exchange.red(early=early)

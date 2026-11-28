@@ -94,8 +94,9 @@ def ready(db: sqlite3.Connection) -> bool:
         (DEMO_PATIENT[0],)).fetchone() is not None
 
 
-def patient_row(db: sqlite3.Connection, patient_id: str) -> sqlite3.Row:
-    row = db.execute('SELECT * FROM demo_patients WHERE id = ? AND synthetic = 1', (patient_id,)).fetchone()
+def patient_row(db: sqlite3.Connection, patient_id: str, *, mode: Mode = 'demo') -> sqlite3.Row:
+    row = db.execute('SELECT * FROM demo_patients WHERE id = ? AND synthetic = ?',
+                     (patient_id, mode == 'demo')).fetchone()
     if row is None:
         raise HTTPException(404, 'Demo patient not found')
     return row
@@ -118,9 +119,7 @@ def create_check_in(db: sqlite3.Connection, key: str, request: CreateCheckIn, no
 
 def create_manual_live_check_in(db: sqlite3.Connection, key: str, patient_id: str, now: datetime) -> CreatedCheckIn:
     # Private entry point; the live boundary authenticates and authorizes before calling it.
-    patient = db.execute('SELECT * FROM demo_patients WHERE id = ? AND synthetic = 0', (patient_id,)).fetchone()
-    if patient is None:
-        raise HTTPException(404, 'Live patient not found')
+    patient = patient_row(db, patient_id, mode='live')
     if patient['consent_state'] in ('refused', 'withdrawn'):
         raise HTTPException(403, 'Live patient has opted out')
     local_date = now.astimezone(ZoneInfo(patient['timezone'])).date()
@@ -181,8 +180,9 @@ def list_check_ins(db: sqlite3.Connection, patient_id: str | None, mode: Mode | 
     return [CheckInSummary(**summary(row)) for row in rows]
 
 
-def check_in_row(db: sqlite3.Connection, check_in_id: str) -> sqlite3.Row:
-    row = db.execute(f'SELECT {CHECK_IN_COLUMNS} {VISIBLE_CHECK_INS} AND c.id = ?', (check_in_id,)).fetchone()
+def check_in_row(db: sqlite3.Connection, check_in_id: str, *, mode: Mode = 'demo') -> sqlite3.Row:
+    row = db.execute(f'''SELECT {CHECK_IN_COLUMNS} FROM check_ins c JOIN demo_patients p ON p.id = c.patient_id
+        WHERE c.id = ? AND c.mode = ? AND p.synthetic = ?''', (check_in_id, mode, mode == 'demo')).fetchone()
     if row is None:
         raise HTTPException(404, 'Check-in not found')
     return row
@@ -192,8 +192,8 @@ def event_from_row(row: sqlite3.Row) -> SavedEvent:
     return SavedEvent(**(dict(row) | {'payload': json.loads(row['payload'])}))
 
 
-def read_check_in(db: sqlite3.Connection, check_in_id: str) -> CheckInDetail:
-    check_in = check_in_row(db, check_in_id)
+def read_check_in(db: sqlite3.Connection, check_in_id: str, *, mode: Mode = 'demo') -> CheckInDetail:
+    check_in = check_in_row(db, check_in_id, mode=mode)
     args = (check_in_id,)
     attempts = [Attempt(**dict(row)) for row in db.execute('''SELECT id, number, due_at, started_at, ended_at,
         provider_call_id, outcome FROM attempts WHERE check_in_id = ? ORDER BY number''', args)]
@@ -213,7 +213,7 @@ def read_check_in(db: sqlite3.Connection, check_in_id: str) -> CheckInDetail:
     actions = [dict(row) | {'payload': json.loads(row['payload'])} for row in db.execute('''
         SELECT action_key, incident_id, recipient_role, purpose, mode, status, provider_id, failure_reason,
             created_at, updated_at, payload FROM recipient_actions
-        WHERE check_in_id = ? AND mode = 'demo' ORDER BY sequence''', args)]
+        WHERE check_in_id = ? AND mode = ? ORDER BY sequence''', (check_in_id, mode))]
     return CheckInDetail(**summary(check_in), attempts=attempts, events=list(events.values()),
                          doses=doses, readings=readings, actions=actions)
 
@@ -276,8 +276,8 @@ def project_event(db: sqlite3.Connection, check_in: sqlite3.Row, event: SavedEve
 
 
 def append_event(db: sqlite3.Connection, check_in_id: str, request: AppendEvent, now: datetime,
-                 *, on_events: OnEvents | None = None) -> SavedEvent:
-    check_in = check_in_row(db, check_in_id)
+                 *, on_events: OnEvents | None = None, mode: Mode = 'demo') -> SavedEvent:
+    check_in = check_in_row(db, check_in_id, mode=mode)
     canonical = request.model_dump_json()
     prior = db.execute(f'''SELECT {EVENT_COLUMNS}, request_json FROM events
         WHERE check_in_id = ? AND source = ? AND source_event_id = ?''',

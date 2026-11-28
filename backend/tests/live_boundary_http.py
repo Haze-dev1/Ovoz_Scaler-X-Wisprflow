@@ -3,6 +3,8 @@
 import base64
 import hmac
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -72,6 +74,41 @@ class LiveBoundaryHTTPTest(unittest.TestCase):
                 self.assertEqual(client.get('/api/patients/tester').status_code, 404)
         with records.connection(self.path) as db:
             self.assertIsNone(db.execute("SELECT name FROM sqlite_master WHERE name = 'plivo_intents'").fetchone())
+
+    def test_crash_held_without_provider_ids_survives_process_restart(self):
+        with patch.dict(os.environ, CONFIG | {'OVOZ_DEMO_WORKER': '0'}, clear=True), TestClient(main.app) as client:
+            reserved = client.post('/api/live/attempts/tester', headers=OP_HEADERS)
+            self.assertEqual(reserved.status_code, 201)
+            attempt = reserved.json()['attempt_id']
+        # Separate process exits abruptly after the committed claim (before any provider response).
+        child = subprocess.run([sys.executable, '-c', '''
+import os, sys
+from pathlib import Path
+import live_boundary
+settings, _ = live_boundary.load_settings()
+live_boundary.claim_dispatch(Path(sys.argv[1]), settings, sys.argv[2])
+os._exit(73)
+''', str(self.path), attempt], env=CONFIG, timeout=10, capture_output=True)
+        self.assertEqual(child.returncode, 73, child.stderr.decode(errors='replace'))
+        with patch.dict(os.environ, CONFIG | {'OVOZ_DEMO_WORKER': '0'}, clear=True), TestClient(main.app) as client:
+            reserved = client.post('/api/live/attempts/tester', headers=OP_HEADERS)
+            self.assertEqual(reserved.json(), {'attempt_id': attempt, 'state': 'reconciling'})
+            self.assertEqual(client.post('/api/live/attempts/tester', headers=OP_HEADERS | {
+                'Idempotency-Key': 'another-key',
+            }).status_code, 409)
+            with records.connection(self.path) as db:
+                row = db.execute('''SELECT phase, request_uuid, provider_call_id, outcome
+                    FROM plivo_intents JOIN attempts ON attempts.id = plivo_intents.attempt_id''').fetchone()
+                self.assertEqual(tuple(row), (0, None, None, None))
+                self.assertEqual(db.execute('SELECT count(*) FROM due_jobs').fetchone()[0], 0)
+            path = live.CALLBACK + attempt
+            self.assertEqual(callback(client, path, 'Ring', 'late-child-ring').status_code, 200)
+            self.assertEqual(client.post('/api/live/attempts/tester', headers=OP_HEADERS).json()['state'], 'ringing')
+            self.assertEqual(callback(client, path, 'Hangup', 'late-child-hangup').status_code, 200)
+            self.assertEqual(client.post('/api/live/attempts/tester', headers=OP_HEADERS).json()['state'], 'ended')
+            with records.connection(self.path) as db:
+                self.assertEqual(db.execute('SELECT outcome FROM attempts').fetchone()[0], None)
+                self.assertEqual(db.execute('SELECT count(*) FROM events').fetchone()[0], 0)
 
     def test_authorized_reservation_and_reconciliation_survive_restart(self):
         with patch.dict(os.environ, CONFIG, clear=True), TestClient(main.app) as client:
