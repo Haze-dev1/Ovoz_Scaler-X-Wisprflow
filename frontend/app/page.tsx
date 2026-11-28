@@ -1,19 +1,14 @@
 "use client";
 
-import { ChevronDown, Phone, TriangleAlert } from "lucide-react";
+import { Phone, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
+import { CheckInRecord, read } from "./check-in-record";
 
-type Patient = { name: string; age: number; location: string; timezone: string };
+type Patient = { id: string; name: string; age: number; location: string; timezone: string };
 type Capabilities = { mode: "demo"; live: { available: boolean; reason: string } };
 type Status =
   | { kind: "checking" | "unavailable" }
   | { kind: "ready"; patient: Patient; capabilities: Capabilities };
-
-async function read<T>(route: string, signal: AbortSignal): Promise<T> {
-  const response = await fetch(`/api/${route}`, { signal, cache: "no-store" });
-  if (!response.ok) throw new Error("Demo service unavailable");
-  return response.json();
-}
 
 export default function Home() {
   const [attempt, setAttempt] = useState(0);
@@ -121,22 +116,12 @@ export default function Home() {
             </ul>
           </section>
 
-          <section id="record" tabIndex={-1} className="surface" aria-labelledby="record-title">
-            <div className="section-heading">
+          {patient ? <CheckInRecord patientId={patient.id} timezone={patient.timezone} /> : (
+            <section id="record" tabIndex={-1} className="surface" aria-labelledby="record-title">
               <h2 id="record-title">Check-in record</h2>
-              <label className="history">
-                <span className="sr-only">Check-in history</span>
-                <select disabled><option>History unavailable</option></select>
-                <ChevronDown aria-hidden="true" />
-              </label>
-            </div>
-            <p className="meta record-status">Call outcome and urgency not available</p>
-            <ul className="rows">
-              <li><h3>Due doses</h3><p>Dose responses are not connected yet.</p></li>
-              <li><h3>Readings and symptoms</h3><p>Reported values and symptoms are not connected yet.</p></li>
-              <li><h3>Hindi transcript</h3><p>Saved call turns are not connected yet.</p></li>
-            </ul>
-          </section>
+              <p className="meta record-status">{status.kind === "checking" ? "Waiting for the patient profile…" : "Reconnect to load saved check-ins."}</p>
+            </section>
+          )}
         </div>
       </main>
     </>
