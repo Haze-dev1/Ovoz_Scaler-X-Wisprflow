@@ -8,7 +8,7 @@ updated: 2026-11-28
 
 ## Status and authority
 
-This document specifies the proposed hackathon implementation. No application code, dependency manifests, Docker files, or live integrations exist yet. Requirements below are acceptance contracts, not verified runtime claims. Exact dependency versions and provider API/model identifiers must be checked against official documentation during implementation and recorded here once selected.
+The foundation implements the demo entry screen, readiness paths, and a synthetic SQLite fixture. The care-team dashboard, check-in processing, and live integrations below remain acceptance contracts. See [the tracker](tracker.md) for verification evidence.
 
 [Product](product.md) defines intended behavior and scope. [User flows](Userflow.md) define interaction paths. This TRD defines technical contracts, while [plans](plans/README.md) define build order and [the tracker](tracker.md) records observed progress. Historical source conflicts and prototype-policy assumptions remain in [the source review](references/README.md).
 
@@ -26,6 +26,8 @@ This document specifies the proposed hackathon implementation. No application co
 | Optional Plivo/Sarvam/dialogue model/Twilio | Telephony, speech, conversation and messaging | Verify account capabilities; absent keys do not block startup |
 
 The browser calls a same-origin Next.js API proxy, which forwards validated requests to the backend over Docker's internal network. The backend stores accepted events, advances dialogue, evaluates deterministic rules, and creates follow-up work. The UI refreshes from saved backend state, initially using simple polling. Add streaming only if measured demo behavior requires it.
+
+The foundation uses Next.js 16.4.6, React 19.3.1, and TypeScript 5.9.3 on Node.js 22, and FastAPI 0.165.0 with Uvicorn 0.55.0 on Python 3.13. `frontend/package-lock.json` and `backend/requirements.txt` lock transitive dependencies. The frontend image runs Next.js standalone output; the backend runs one Uvicorn worker. Both containers run as non-root.
 
 Immediate red processing occurs in the event ingestion path. Final-call extraction is reconciliation and cannot be the only alert path. Avoid a message broker, Redis, microservices, or a generic provider framework for the hackathon.
 
@@ -48,7 +50,7 @@ Place tests with the backend/frontend tooling that actually exists. Add modules 
 
 ## UI design and library requirements
 
-Use Ponytail throughout implementation and both [Impeccable](../.agents/skills/impeccable/SKILL.md) and [UI/UX Pro Max](../.agents/skills/ui-ux-pro-max/SKILL.md) for UI work. Use [GrillMe](../.agents/skills/grill-me/SKILL.md) when a blocking ambiguity requires a user decision. The [care-team design specification](plans/03-dashboard-design.md) defines user tasks, responsive layout, state vocabulary, accessible tokens, and the library decisions for Plan 3.
+Use Ponytail throughout implementation and both [Impeccable](../.agents/skills/impeccable/SKILL.md) and [UI/UX Pro Max](../.agents/skills/ui-ux-pro-max/SKILL.md) for UI work. Use [GrillMe](../.agents/skills/grill-me/SKILL.md) when a blocking ambiguity requires a user decision. The [foundation entry screen](plans/01-entry-screen.md) establishes readiness and recovery; the [care-team design specification](plans/03-dashboard-design.md) defines user tasks, responsive layout, state vocabulary, accessible tokens, and the library decisions for Plan 3.
 
 Extend the integrated Next.js/React shell using native components and CSS for layout, focus, responsive behavior and reduced motion. Select `lucide-react@1.83.0` for labelled SVG affordances and `@fontsource/noto-sans-devanagari@5.3.0` for local Hindi glyphs; these are design-time selections verified against published packages, not installed dependencies. Recheck compatibility with #2's lockfile and pin/build during #5. No chart, motion, or extra component runtime is needed for this view; no hosted font or provider key is required.
 
@@ -58,12 +60,14 @@ Use responsive layouts, clear hierarchy, readable Hindi/Latin typography, access
 
 ## Runtime and configuration
 
-- `docker compose up --build` starts the app from a clean checkout with no `.env` file and no secret keys. Port mapping `3000:3000` displays the Ovoz main screen.
+- `docker compose up --build` starts the app from a clean checkout with no `.env` file and no secret keys. The frontend is published only on loopback, port 3000 by default.
 - Frontend and backend bind their container interfaces. Only the frontend needs a published port for judging. SQLite belongs on a named backend volume outside the image.
 - Default configuration is demo mode, SQLite storage, simulated recipients, and live scheduling disabled. A demo schedule must never activate a real provider.
 - Compose does not require `env_file: .env` or mandatory secret interpolation. `.env.example` documents optional settings without working credentials.
 - Backend liveness is independent of external services. Demo readiness requires initialized local storage and usable API routes; missing live credentials are capability status, not global unhealthiness.
 - Dependency locks and compatible runtime image versions are required before runtime acceptance. Live speech-model downloads must not occur on the key-free startup path.
+
+The Compose project sets server-only `BACKEND_URL=http://backend:8000`; it publishes no backend port. `DATABASE_PATH` defaults to `/data/ovoz.sqlite3` in the backend image and `.data/ovoz.sqlite3` for a host process. The Compose project only reads optional `OVOZ_PORT` to override the frontend host port. No provider variables are read or SDKs installed in the foundation.
 
 Proposed settings include `OVOZ_MODE`, `DATABASE_PATH`, `STORAGE_BACKEND`, `LIVE_SCHEDULER_ENABLED`, `PUBLIC_BASE_URL`, an explicit test-recipient allowlist, and optional provider credential/model settings. Final names must match code, Compose, and `.env.example`. Use `demo` as the safe default, validate settings server-side, and expose only readiness booleans/reasons to the browser.
 
@@ -94,6 +98,8 @@ Reading confirmation preserves the candidate and correction history. Only an exp
 
 Use parameterized queries, foreign keys, short transactions, and schema versioning. Seed initialization is idempotent. Demo history survives process and container restart; named-volume deletion is an explicit reset action, not normal shutdown.
 
+The foundation's `demo_patients` table stores a single fictional profile, `kamla-devi`. FastAPI seeds before serving, inserting by primary key with conflict-do-nothing so subsequent startups preserve existing rows. The next records plan owns clinical schemas and migrations; this table does not store real patients, prescriptions, or check-in history.
+
 Enforce uniqueness for scheduled patient/local-date check-ins, provider/source events, dose responses per opportunity/check-in, incident per check-in, and recipient action purpose per incident/check-in and recipient. Scenario runs have independent run IDs so repeated fixtures do not collide with daily scheduling. Prevent concurrent active call attempts for a patient.
 
 Event acceptance, derived record updates, and creation of immediate incidents/actions commit atomically. Persist external-send intent before dispatch. Record provider IDs and reconcile ambiguous external outcomes before retrying, since database deduplication alone cannot guarantee exactly-once calls or messages at a provider.
@@ -119,6 +125,8 @@ The following `/api` routes are the proposed browser-facing contract. Next.js fo
 | `POST /api/incidents/{id}/acknowledge` | Record explicit actor/method/time; cancel unsent fallback actions |
 | `POST /api/incidents/{id}/resolve` | Separate audited human resolution action |
 | `POST /api/providers/{provider}/callbacks` | Provider-authenticated, validated, deduplicated events; exact route may vary by verified SDK |
+
+The foundation implements `GET /api/health` (ready only when SQLite can read the fixture), `GET /api/capabilities` (demo mode; live unavailable with `key not set`), and `GET /api/patients/kamla-devi` (fictional profile). Next.js only forwards those three GET paths. It never caches responses and returns a generic 503 on upstream failure or a three-second timeout. The entry screen still renders when the backend is down and offers a retry.
 
 Repeated matching idempotency keys return the original result. Reusing a key with incompatible payload returns 409. Missing records return 404; invalid payloads return 422 or the framework's documented validation response. Authentication and authorization failures use 401/403 as appropriate. Provider failures return a safe error code/message and request ID, with no stack trace or credential value. A failed provider action remains persisted for inspection.
 
@@ -172,7 +180,7 @@ No benchmark result is claimed yet. Target synthetic event-to-visible-action lat
 
 ## Open implementation decisions
 
-Dependency versions, real provider APIs/model availability, caller ID/KYC, live transport settings, approved spoken emergency wording, operator authentication, and real-data retention remain unverified or pending. Track evidence and blockers in [the tracker](tracker.md). Missing provider access may block live-call verification but must not block the key-free build.
+Real provider APIs/model availability, caller ID/KYC, live transport settings, approved spoken emergency wording, operator authentication, and real-data retention remain unverified or pending. Track evidence and blockers in [the tracker](tracker.md). Missing provider access may block live-call verification but must not block the key-free build.
 
 ## Maintenance
 
