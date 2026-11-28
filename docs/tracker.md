@@ -5,7 +5,7 @@ updated: 2026-11-28
 ---
 # Implementation tracker
 
-This is the single progress record for Ovoz. Read it before implementation and update it after each meaningful change. Current phase: documentation prepared for review; application implementation has not started. [PR #1](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/1) targets `development` and remains unmerged.
+This is the single progress record for Ovoz. Read it before implementation and update it after each meaningful change. [Planning PR #1](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/1) is integrated into `development` at `aaffcfe`. Plan 3 has a reviewable #4 design; its shell and runtime work are not implemented.
 
 ## Maintenance rules
 
@@ -23,7 +23,7 @@ Keep [the TRD](TRD.md) aligned with technical changes and add a concise entry un
 | D3 | Agent workflow and small GitHub issues | completed | Full AGENTS.md workflow; 17 live issues #2-#18 verified; backlog indexed; 184 local links/anchors passed | Review planning PR #1, then start a dependency-ready issue |
 | M1 | [Key-free foundation](plans/01-key-free-foundation.md) | pending | No application, manifests, or Docker files exist | Implement no-key Compose startup and main screen |
 | M2 | [Records, dialogue, rules](plans/02-records-dialogue-rules.md) | pending | No schema, API, rule evaluator, or job loop implemented | Start #6 after #2; follow issue dependencies |
-| M3 | [Dashboard scenarios](plans/03-dashboard-scenarios.md) | pending | No runnable dashboard or scenarios | Start design #4 after planning integration |
+| M3 | [Dashboard scenarios](plans/03-dashboard-scenarios.md) | blocked | [#4 design](plans/03-dashboard-design.md) reviewable; [acceptance and checks](plans/03-dashboard-scenarios.md#delivery-and-acceptance-checklist) recorded; no runnable dashboard | Review the design; start #5 once #2 lands in `development`. #11 waits for #5/#9/#10; #12 waits for #11/#8. |
 | M4 | [Live voice](plans/04-live-voice-integrations.md) | pending | No live integration; provider access/capabilities unverified | Verify provider documentation and authorized test access when #3 and #6 land |
 | M5 | [Submission verification](plans/05-submission-verification.md) | pending | Runtime and original-code acceptance not yet met | Verify exact candidate after M1-M3; record M4 limits separately |
 
@@ -50,8 +50,7 @@ Use [the issue backlog](issues.md) for small topic tickets and dependency order.
 
 ### M3: Dashboard scenarios
 
-- [ ] Both design skills used; user tasks, layout hierarchy, design decisions, and library choices recorded.
-
+- [x] Both design skills used; [user tasks, layout hierarchy, design decisions, and library choices](plans/03-dashboard-design.md) recorded. [Design verification](plans/03-dashboard-scenarios.md#verification-evidence) is documented; runtime compatibility pending #5.
 - [ ] Normal, Ran out, and Chest pain + BP 190/110 use the shared backend flow.
 - [ ] Transcript, structured records, and all recipient panels use saved state.
 - [ ] ASHA completion, doctor acknowledgement/resolution, and timeout paths work.
@@ -87,3 +86,4 @@ The repository is public and `main` is the default branch, as verified in the in
 | 2026-11-28 | D2 | Copied complete Impeccable and UI/UX Pro Max packages; updated all five plans for always-on Ponytail, both design skills on UI work, user-first layouts, purposeful modern libraries, and GrillMe for blocked decisions. Validated 139 local links/anchors, 135 package files against sources with documented path and whitespace adaptations, UI/UX local search JSON output, launcher shell syntax, and whitespace. | Impeccable engine execution and visual review were not run; no UI exists yet. App implementation remains pending. |
 | 2026-11-28 | D3 | Expanded AGENTS.md with GitHub and maintenance operations; published and indexed 17 small issues #2-#18 with acceptance criteria and dependencies. Verified live titles/open state/body sections/dependency references, 184 local links/anchors, five issue-aware plans, and whitespace. | Implementation is still pending; no merge, release, runtime test, or real contact was performed. |
 | 2026-11-28 | D4 | Split shared-backend and live work into issue-scoped handoffs. Aligned dependencies, acceptance checks and both demo paths. | Documentation only. Integrate planning, then begin #2 and #4. |
+| 2026-11-28 | M3 / #4 | Specified the care-team dashboard and mapped #4/#5/#11/#12 acceptance to design or pending code/test evidence. Verified skill outputs, published package files/peers, and token contrast; see [commands and results](plans/03-dashboard-scenarios.md#verification-evidence). | No browser or runtime checks; review #4 in the Plan 3 draft and pause for integrated #2 before #5. |
