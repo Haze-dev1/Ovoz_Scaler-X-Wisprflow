@@ -5,7 +5,7 @@ updated: 2026-11-28
 ---
 # Implementation tracker
 
-This is the single progress record for Ovoz. Read it before implementation and update it after each meaningful change. Current phase: documentation prepared for review; application implementation has not started. [PR #1](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/1) targets `development` and remains unmerged.
+This is the single progress record for Ovoz. Planning [PR #1](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/1) was merged into `development`. Application foundation verification is in progress.
 
 ## Maintenance rules
 
@@ -21,7 +21,7 @@ Keep [the TRD](TRD.md) aligned with technical changes and add a concise entry un
 | D1 | Single agent folder, TRD, changelog, tracker | completed | `.agents` only; TRD and maintenance records added; documentation checks recorded below | Review PR #1 |
 | D2 | Design skills and execution guidance | completed | Four skills installed; 139 local links/anchors and 135 copied files verified; UI/UX search smoke and launcher syntax passed | Review PR #1; apply design workflow during M1/M3 |
 | D3 | Agent workflow and small GitHub issues | completed | Full AGENTS.md workflow; 17 live issues #2-#18 verified; backlog indexed; 184 local links/anchors passed | Review planning PR #1, then start a dependency-ready issue |
-| M1 | [Key-free foundation](plans/01-key-free-foundation.md) | pending | No application, manifests, or Docker files exist | Implement no-key Compose startup and main screen |
+| M1 | [Key-free foundation](plans/01-key-free-foundation.md) | in_progress | Implemented for #2 and #3; clean-checkout Compose and browser proof pending | Verify no-key production startup and SQLite restart |
 | M2 | [Records, dialogue, rules](plans/02-records-dialogue-rules.md) | pending | No schema, API, rule evaluator, or job loop implemented | Start #6 after #2; follow issue dependencies |
 | M3 | [Dashboard scenarios](plans/03-dashboard-scenarios.md) | pending | No runnable dashboard or scenarios | Start design #4 after planning integration |
 | M4 | [Live voice](plans/04-live-voice-integrations.md) | pending | No live integration; provider access/capabilities unverified | Verify provider documentation and authorized test access when #3 and #6 land |
@@ -76,7 +76,7 @@ Use [the issue backlog](issues.md) for small topic tickets and dependency order.
 
 ## Current limitations
 
-The repository is public and `main` is the default branch, as verified in the initial documentation run. `development` is the integration branch. The application and Docker setup are unimplemented, so hackathon startup and original-code requirements remain unmet. No live call, clinical validation, provider availability, or delivery outcome is verified. Do not treat documentation completion as app completion.
+The foundation has no check-in scenarios, durable check-in records, or live integrations. Hackathon submission and original-code requirements remain unmet. No live call, clinical validation, provider availability, or delivery outcome is verified.
 
 ## Activity log
 

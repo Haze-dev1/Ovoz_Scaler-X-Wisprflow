@@ -9,6 +9,8 @@ Status: planned. IDs below connect implementation plans to product requirements.
 
 ## UF1: Key-free judge entry
 
+Plan 1 implements steps 1–2 and the backend retry state. The scenario and history steps are planned.
+
 **Entry point:** A judge clones the public repository and runs `docker compose up --build`.
 
 1. Compose starts the backend and dashboard with local storage and no required environment file.

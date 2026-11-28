@@ -4,7 +4,7 @@ Ovoz is a Hindi voice check-in assistant for older Indians with diabetes or high
 
 ## Current status
 
-This repository contains product documentation, user flows, implementation plans, and local agent skills. The application, Docker setup, and live integrations have not been implemented. It is not yet ready for hackathon execution.
+The key-free foundation serves the Ovoz entry screen, synthetic patient profile, and service readiness. Scenario replay, care-team views, check-in records, and live integrations are not implemented.
 
 Start with [the docs index](docs/README.md), [product requirements](docs/product.md), [user flows](docs/Userflow.md), and [technical requirements](docs/TRD.md). The [implementation handoffs](docs/plans/README.md) map each issue to its prerequisites and verification steps.
 
@@ -29,6 +29,25 @@ Use scoped conventional commits, such as `docs(infra): add product and implement
 
 ## Hackathon startup contract
 
-The implemented app must start with `docker compose up --build` from the repository root, without a `.env` file or any provider keys. The planned exposed URL is `http://localhost:3000`, showing the Ovoz main screen and synthetic demo scenarios. Live features may report `key not set`; the rest of the app must remain usable. Plan 1 implements this contract and plan 5 verifies it from a clean checkout.
+From the repository root, with Docker and the Compose plugin running:
+
+```sh
+docker compose up --build
+```
+
+Open <http://localhost:3000>. The Ovoz entry screen shows **Demo mode**, then **Ready**, the fictional Kamla Devi profile, and **key not set** for live integrations. No `.env`, keys, hosted database, or speech-model download is needed. The first build needs access to the image and package registries.
+
+| Task | Command |
+| --- | --- |
+| Validate resolved configuration | `docker compose config` |
+| Run in the background | `docker compose up --build -d` |
+| Inspect service state and health | `docker compose ps` |
+| Tail service logs | `docker compose logs -f frontend backend` |
+| Restart while retaining state | `docker compose restart` |
+| Stop and remove containers while retaining state | `docker compose down` |
+
+The backend is not published on the host. It stores SQLite at `/data/ovoz.sqlite3` in the Compose project's `sqlite` volume. Only use `docker compose down -v` if you intend to delete that project's local data. If the page reports **Backend unavailable**, inspect the backend logs, restore it with `docker compose start backend` (or `docker compose up -d backend` if it was removed), then select **Retry connection**. See [`.env.example`](.env.example) for the optional local port override.
+
+Plan 1 verifies the entry screen and persistence; [Plan 5](docs/plans/05-submission-verification.md) verifies the complete submission, including scenario outcomes.
 
 The submission must contain roughly 300 or more lines of original application code written during the hackathon. Documentation, generated files, copied skills, and starter templates are not evidence of that requirement.

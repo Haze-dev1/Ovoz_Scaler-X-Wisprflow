@@ -46,7 +46,7 @@ No diagnosis, medication recommendation, dose change, advice to stop or catch up
 
 ## Key features
 
-All rows are planned and unimplemented.
+Plan 1 implements the P1 foundation; see [the tracker](tracker.md) for verification. P2–P7 are planned.
 
 | ID | Feature | Required behavior | User flow |
 | --- | --- | --- | --- |
