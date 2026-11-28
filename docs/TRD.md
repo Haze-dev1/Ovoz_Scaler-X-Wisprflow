@@ -140,6 +140,8 @@ A conversation model may propose schema-validated candidates. It cannot select s
 
 Use a pure deterministic evaluator implementing [the product routing contract](product.md#routing-contract-for-synthetic-tests). Return severity plus all triggering reasons. Red outranks warning; confirmed numbers and explicit reported symptoms remain distinct inputs. Threshold values are synthetic prototype policy pending clinical review, not medical guidance. Unit and boundary tests must cover the [routing boundary matrix](plans/02c-routing-jobs.md).
 
+The independent checkpoint implements `backend/routing.py`: the caller supplies only validated confirmed values (BP pair and glucose in mg/dL), explicit positive red-symptom reports, and derived warning inputs. It neither parses candidates nor counts dose opportunities or local dates. It returns all matching reasons in deterministic order (red first); a reason-free call is normal only when completed. A routing result does not change call lifecycle or downgrade an existing incident. The checkpoint has no runtime caller, database writes, clock, or recipient dispatch. Event transaction wiring waits for merged #6 and #7; durable routing and [race/restart acceptance](plans/02c-routing-jobs.md#integration-acceptance-cases-not-run-at-the-evaluator-checkpoint) remain integration work.
+
 ## Scheduling and acknowledgement
 
 - One daily check-in is due at 09:00 Asia/Kolkata for an eligible consenting patient.

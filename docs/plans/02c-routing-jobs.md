@@ -1,12 +1,14 @@
 # Shared backend · routing and durable deadlines
 
-Follow the [shared implementation instructions](README.md) and take one dependency-ready issue per PR.
+Follow the [shared implementation instructions](README.md). Issues #9 and #10 share one routing/jobs PR. The pure evaluator can be reviewed independently; before integration, bring merged #6 (records) and #7 (dialogue) in from `development` and use their actual contracts for event transactions, incident state, and durable jobs. #10 uses the integrated #9 incident path in the same PR.
 
 **#9 · Immediate routing.** Requires #6 and #7. Implement the [synthetic policy](../product.md#routing-contract-for-synthetic-tests) in Python. Persist event, rule reasons and resulting recipient actions atomically. Red interrupts immediately even without a reading. Preserve the incident through disconnect, repeated triggers and final reconciliation. Build family summaries from actual due doses and confirmed facts.
 
 **#10 · Jobs and acknowledgement.** Requires #6 and #9. Use one durable worker, a transactional claim and an injected clock. Schedule at 09:00 Asia/Kolkata, one scheduled check-in per local date, one active attempt, initial plus two retries at 30-minute intervals. Merge coincident next-day jobs. Cancel pending attempts on completion or withdrawal. Persist an incident-specific 15-minute deadline (60 seconds in labeled demo mode). On expiry enqueue Sunita then Rakesh. An explicit acknowledgement that wins the race cancels unsent fallback actions.
 
 **Proof by issue.** Run routing cases in #9 and clock/restart cases in #10. Use persisted events to verify one incident and one action per recipient/purpose.
+
+The independent checkpoint runs `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s backend/tests -p test_routing.py -v` from the repository root. It checks the numeric boundaries, explicit red reports without readings or completion, warning reasons and precedence, missing-reading streak cutoff, and no normal result for a reason-free partial check-in. Candidates never enter the evaluator; proving that a candidate or corrected-but-unconfirmed number is excluded requires the merged ingestion path.
 
 | Case | Expected result |
 | --- | --- |
@@ -23,4 +25,20 @@ Follow the [shared implementation instructions](README.md) and take one dependen
 | Restart after second failed attempt | Only the remaining retry is available |
 | Wrong person/refusal/withdrawal/disconnect | Correct outcome, no disclosure, no reassuring normal result |
 
-Verify pending jobs and incident deadlines survive process restart using the same database. Test opt-out while a retry is pending and duplicate final events after an immediate red event.
+## Integration acceptance cases (not run at the evaluator checkpoint)
+
+Use a temporary SQLite database, an injected clock, and simulated actions only. For the races, force both transaction orderings on separate connections with barriers rather than sleeps; assert committed state through a fresh connection, including action counts and stable keys. For restart cases reopen the same file with a new worker and clock, without reseeding or resetting counters.
+
+| Issue | Setup and ordering | Persisted result to assert |
+| --- | --- | --- |
+| #9 | Submit each explicit red report during greeting or a dose step, without readings. Replay the same event, submit a second red reason, disconnect, then reconcile twice. | Incident and doctor action exist before completion; one incident and one doctor action throughout. Updated evidence does not erase the first trigger; incomplete outcome stays distinct from red severity. |
+| #9 | Force a write failure after accepting a red event but before its doctor action is saved; then retry the event. | Before retry, no event, incident, or action from that transaction is visible. After retry all three exist exactly once. |
+| #9 | Submit candidate glucose 401, then correct it to a non-red value and confirm; separately confirm a red value. Submit `BP 14` and a corrected BP candidate before explicit confirmation. | No threshold action from any candidate; only the explicitly confirmed values are evaluated. Correction history remains intact. |
+| #9 | Fail twice on one local date without a confirmed reading; repeat on the next date. Run the morning fixture with a future dinner dose. | Missing-reading warning starts only on the second consecutive date. Dinner contributes neither a due opportunity nor a missed dose. Wrong-person/refused paths disclose nothing and emit no family health summary. |
+| #10 | Run scheduling just before and at 09:00 Asia/Kolkata with concurrent schedule/claim requests; add a coincident next-day reminder and a manual request while the attempt is active. | One scheduled check-in per patient/local date, one merged reminder, and no second active attempt. |
+| #10 | Fail initial attempt and first retry; restart before the second retry is due, then advance to its deadline across midnight. Replay the failure after the third attempt. | Nothing runs early; the single remaining attempt keeps its stable ID and 30-minute due time across midnight. No fourth attempt; one operational follow-up per recipient, not a red incident. |
+| #10 | Kill the worker after claiming a due attempt but before dispatch; restart before and at claim expiry. Separately restart after persisting the simulated attempt outcome. | No double claim while the lease is valid. Expired work is recoverable under the same attempt ID; committed simulated outcomes are not dispatched again. |
+| #10 | Complete or withdraw while a retry is pending; also race cancellation against claim before dispatch, then restart and cross the due time. | Completion cancels remaining retries; withdrawal/refusal also blocks new scheduled work. Cancellation that wins prevents dispatch, including claimed-but-unsent work; attempted work remains auditable. |
+| #10 | Restart with an unacknowledged incident at one clock tick before the stored 15-minute deadline; repeat using labelled 60-second demo time. Advance to the exact deadline and run expiry twice. | No early fallback and no deadline reset. At expiry enqueue Sunita then Rakesh once for that incident under stable action keys. |
+| #10 | Commit acknowledgement first; then run expiry twice and replay acknowledgement. | One explicit acknowledgement with its original actor/time; no fallback dispatch; incident is not implicitly resolved. |
+| #10 | Commit timeout first, then acknowledge before dispatch. Repeat with Sunita already attempted (including failed or delivered), Rakesh still unsent, and restart after acknowledgement. | Unsent actions are cancelled and never dispatched after acknowledgement. Sunita's attempted outcome survives; no duplicate fallback or acknowledgement, no implicit resolution. |
