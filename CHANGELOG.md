@@ -18,7 +18,7 @@ Record meaningful repository and product changes under `Development` until a rel
 
 ### Changed
 
-- Documented Plivo handoff and acknowledgement evidence, optional Supabase row-access checks, and Twilio WhatsApp delivery versus actual receipt. Added issue-by-issue acceptance and blockers in [Plan 04b](docs/plans/04b-live-follow-up.md); no live capabilities enabled.
+- Documented Plivo handoff and acknowledgement evidence, optional Supabase row-access checks, and Twilio WhatsApp delivery versus actual receipt. Added issue-by-issue acceptance and blockers in [Plan 04b](docs/plans/04b-live-follow-up.md); no live capabilities enabled. [PR #24](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/24)
 
 - Expanded AGENTS.md with task startup, branch/commit/push/PR delivery, issue creation and completion, CI verification, authorized merge, release promotion, changelog and tracker rules. [PR #1](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/1)
 
