@@ -20,11 +20,16 @@ Keep [the TRD](TRD.md) aligned with technical changes and add a concise entry un
 | D0 | Product, user flows, sources, five plans | completed | Files in PR #1; original docs passed 61-link validation and source-copy equality checks at `3cf2abe` | Keep aligned with accepted implementation decisions |
 | D1 | Single agent folder, TRD, changelog, tracker | completed | `.agents` only; TRD and maintenance records added; documentation checks recorded below | Review PR #1 |
 | D2 | Design skills and execution guidance | completed | Four skills installed; 139 local links/anchors and 135 copied files verified; UI/UX search smoke and launcher syntax passed | Review PR #1; apply design workflow during M1/M3 |
+| D3 | Agent workflow and small GitHub issues | completed | Full AGENTS.md workflow; 17 live issues #2-#18 verified; backlog indexed; 184 local links/anchors passed | Review planning PR #1, then start a dependency-ready issue |
 | M1 | [Key-free foundation](plans/01-key-free-foundation.md) | pending | No application, manifests, or Docker files exist | Implement no-key Compose startup and main screen |
 | M2 | [Records, dialogue, rules](plans/02-records-dialogue-rules.md) | pending | No schema, API, rule evaluator, or job loop implemented | Implement after M1; use TRD contracts |
 | M3 | [Dashboard scenarios](plans/03-dashboard-scenarios.md) | pending | No runnable dashboard or scenarios | Implement after M1/M2 |
 | M4 | [Live voice](plans/04-live-voice-integrations.md) | pending | No live integration; provider access/capabilities unverified | Verify provider documentation and authorized test access after M3 |
 | M5 | [Submission verification](plans/05-submission-verification.md) | pending | Runtime and original-code acceptance not yet met | Verify exact candidate after M1-M3; record M4 limits separately |
+
+## GitHub work items
+
+Use [the issue backlog](issues.md) for small topic tickets and dependency order. GitHub owns each issue's discussion and open/closed state; this file owns milestone progress and verification evidence. All implementation milestones remain pending when their issues are created.
 
 ## Completion checklists
 
@@ -80,3 +85,4 @@ The repository is public and `main` is the default branch, as verified in the in
 | 2026-11-28 | D0 | Added product, user flows, five plans, source review, skill setup and branch workflow in commit `3cf2abe`; opened PR #1 into development. Validated 61 local links/anchors, six byte-identical source copies, both original skill paths, and staged whitespace. | Documentation only; no runtime tests or CI pass claimed. |
 | 2026-11-28 | D1 | Consolidated skills into `.agents`; added TRD, changelog and this tracker; updated plan maintenance contracts. Documentation validation passed for 110 local links/anchors, sole real skill folder, five tracker-aware plans, source equality and whitespace. | Application checks remain pending. Review PR #1, then start M1. |
 | 2026-11-28 | D2 | Copied complete Impeccable and UI/UX Pro Max packages; updated all five plans for always-on Ponytail, both design skills on UI work, user-first layouts, purposeful modern libraries, and GrillMe for blocked decisions. Validated 139 local links/anchors, 135 package files against sources with documented path and whitespace adaptations, UI/UX local search JSON output, launcher shell syntax, and whitespace. | Impeccable engine execution and visual review were not run; no UI exists yet. App implementation remains pending. |
+| 2026-11-28 | D3 | Expanded AGENTS.md with GitHub and maintenance operations; published and indexed 17 small issues #2-#18 with acceptance criteria and dependencies. Verified live titles/open state/body sections/dependency references, 184 local links/anchors, five issue-aware plans, and whitespace. | Implementation is still pending; no merge, release, runtime test, or real contact was performed. |

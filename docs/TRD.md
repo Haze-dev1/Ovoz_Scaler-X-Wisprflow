@@ -33,7 +33,7 @@ Immediate red processing occurs in the event ingestion path. Final-call extracti
 
 ```text
 .agents/skills/            Four project skills
-AGENTS.md                 Four skill links only
+AGENTS.md                 Workflow and four skills
 CHANGELOG.md              Curated changes and PR links
 README.md                 Setup, branch workflow, maintenance
 backend/                  FastAPI, storage, rules, dialogue, jobs, providers

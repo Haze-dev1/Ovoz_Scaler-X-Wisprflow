@@ -10,6 +10,8 @@ Start with [the docs index](docs/README.md), [product requirements](docs/product
 
 ## Development workflow
 
+[AGENTS.md](AGENTS.md) defines the complete agent workflow. Use [the issue backlog](docs/issues.md) to choose a small, reviewable work item; track actual progress in [docs/tracker.md](docs/tracker.md).
+
 - `main` is the default and release branch.
 - `development` is the integration branch.
 - Start each task from the latest `origin/development` on a new `<type>/<layer>-<short-description>` branch, such as `feature/infra-docker-demo`.
