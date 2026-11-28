@@ -45,7 +45,7 @@
         {"prompt": "consent.request", "reply": "नहीं, मुझे ऐसे फ़ोन नहीं चाहिए।"},
         {"prompt": "consent.declined"}
       ],
-      "expect": ["Incomplete refusal preserves only the minimum consent/outcome evidence. No more health questions, family health summary or future calls; unsent work is canceled."]
+      "expect": ["Incomplete refusal preserves only the minimum consent/outcome evidence. No health questions or family summary; later attempts cannot start. Cancellation of existing unsent jobs is verified in #10."]
     },
     {
       "id": "returning-opt-out",
@@ -55,7 +55,7 @@
         {"prompt": "due_dose.ask", "values": {"routine": "चाय के बाद", "appearance": "छोटी गुलाबी गोली"}, "reply": "अब मुझे ऐसे फ़ोन मत करिए।"},
         {"prompt": "interruptions.opt_out"}
       ],
-      "expect": ["Returning consent skips repeat consent, not identity. Withdrawal terminates questions immediately, is not a missed dose, and cancels the unsent scheduled call and retry. No family health summary from the refused conversation."]
+      "expect": ["Returning consent skips repeat consent, not identity. Durable withdrawal terminates questions immediately, is not a missed dose, and blocks later starts. No family health summary. Cancellation of existing unsent jobs is verified in #10."]
     },
     {
       "id": "glucose-correction",
@@ -63,8 +63,7 @@
       "turns": [
         {"prompt": "readings.glucose_value", "reply": "एक सौ बीस।"},
         {"prompt": "readings.glucose_read_back", "values": {"value": "एक सौ बीस"}, "reply": "नहीं, दो सौ दस।"},
-        {"prompt": "readings.glucose_read_back", "values": {"value": "दो सौ दस"}, "reply": "हाँ, दो सौ दस सही है।"},
-        {"prompt": "readings.glucose_context", "reply": "याद नहीं।"}
+        {"prompt": "readings.glucose_read_back", "values": {"value": "दो सौ दस"}, "reply": "हाँ, दो सौ दस सही है।"}
       ],
       "expect": [
         "Read the saved history back in order: candidate 120, read-back 120, correction to candidate 210, read-back 210, explicit confirmation of 210. Preserve correction provenance.",

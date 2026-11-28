@@ -1,0 +1,8 @@
+*
+!backend/main.py
+!backend/records.py
+!backend/record_models.py
+!backend/records.sql
+!backend/dialogue.py
+!backend/requirements.txt
+!scripts/hi.json

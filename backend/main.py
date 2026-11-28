@@ -8,10 +8,11 @@ from typing import Annotated
 from fastapi import FastAPI, Header, HTTPException, Query
 from fastapi.responses import JSONResponse
 
+import dialogue
 import records
 from record_models import (
     AppendEvent, CheckInDetail, CheckInSummary, CreateCheckIn, CreatedCheckIn,
-    Key, Mode, Patient, RecordID, SavedEvent,
+    DialogueCheckpoint, FollowUp, Key, Mode, Patient, RecordID, SavedEvent,
 )
 
 DATABASE_PATH = Path(os.environ.get('DATABASE_PATH', '.data/ovoz.sqlite3'))
@@ -78,4 +79,14 @@ def read_check_in(check_in_id: RecordID) -> CheckInDetail:
 @app.post('/api/check-ins/{check_in_id}/events', status_code=201, responses=NOT_FOUND | CONFLICT)
 def append_event(check_in_id: RecordID, request: AppendEvent) -> SavedEvent:
     with records.connection(DATABASE_PATH, write=True) as db:
+        if request.source == dialogue.SOURCE or isinstance(request.payload, (DialogueCheckpoint, FollowUp)):
+            raise HTTPException(422, 'Use the dialogue route for dialogue events')
+        if dialogue.is_managed(db, check_in_id):
+            raise HTTPException(409, 'Use the dialogue route for this check-in')
         return records.append_event(db, check_in_id, request, datetime.now(timezone.utc))
+
+
+@app.post('/api/check-ins/{check_in_id}/dialogue', status_code=201, responses=NOT_FOUND | CONFLICT)
+def dialogue_turn(check_in_id: RecordID, request: dialogue.Turn) -> dialogue.TurnResult:
+    with records.connection(DATABASE_PATH, write=True) as db:
+        return dialogue.handle_turn(db, check_in_id, request, datetime.now(timezone.utc))

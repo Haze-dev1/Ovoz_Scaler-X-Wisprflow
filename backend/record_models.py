@@ -181,8 +181,32 @@ class CallOutcome(Model):
     outcome: Outcome
 
 
-Payload = Annotated[Dose | Reading | Confirmation | Symptom | Mood | Utterance | Consent | AttemptStarted | CallOutcome,
-                    Field(discriminator='type')]
+DialogueStep = Literal['identity', 'consent', 'dose', 'missed_reason', 'glucose_measured',
+    'glucose_value', 'glucose_confirm', 'bp_measured', 'bp_value', 'bp_confirm',
+    'dizziness', 'chest_pain', 'breathlessness', 'swelling', 'mood', 'red', 'closed']
+
+
+class FollowUp(Model):
+    type: Literal['follow_up']
+    reason: Literal['unclear', 'medical_question']
+    step: DialogueStep
+
+
+class DialogueCheckpoint(Model):
+    type: Literal['dialogue_checkpoint']
+    fingerprint: str
+    step: DialogueStep
+    identified: bool
+    failures: Annotated[int, Field(ge=0, le=2)]
+    opportunity_id: RecordID | None = None
+    prompt_count: Annotated[int, Field(ge=0)]
+
+
+
+Payload = Annotated[
+    Dose | Reading | Confirmation | Symptom | Mood | Utterance | Consent | AttemptStarted | CallOutcome |
+    FollowUp | DialogueCheckpoint, Field(discriminator='type'),
+]
 
 
 class AppendEvent(Model):
