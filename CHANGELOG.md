@@ -6,6 +6,8 @@ Record meaningful repository and product changes under `Development` until a rel
 
 ### Added
 
+- Key-free Ovoz entry screen, locked Next.js and FastAPI services, same-origin readiness and retry, and a persistent synthetic SQLite profile in production Docker Compose. [PR #20](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/20)
+
 - 17 published GitHub issues #2-#18 and a local backlog index with small implementation topics, acceptance criteria, plan references, and dependency links. [PR #1](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/1)
 
 - Complete Impeccable and UI/UX Pro Max skill packages with their references, scripts, and local data. [PR #1](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/1)
@@ -22,5 +24,3 @@ Record meaningful repository and product changes under `Development` until a rel
 
 - Consolidated Ponytail, GrillMe, Impeccable, and UI/UX Pro Max under `.agents/skills` and removed `.codex` and the skill-discovery symlink. `AGENTS.md` documents the four skills and the complete GitHub/documentation workflow. [PR #1](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/1)
 - Documented feature-branch PRs into `development`, separate promotion to default branch `main`, and ongoing TRD, changelog, and tracker maintenance. [PR #1](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/1)
-
-No application code, Docker runtime, or live integration has been delivered yet.

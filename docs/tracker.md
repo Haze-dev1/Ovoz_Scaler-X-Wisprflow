@@ -5,7 +5,7 @@ updated: 2026-11-28
 ---
 # Implementation tracker
 
-This is the single progress record for Ovoz. Read it before implementation and update it after each meaningful change. Current phase: documentation prepared for review; application implementation has not started. [PR #1](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/1) targets `development` and remains unmerged.
+This is the single progress record for Ovoz. Planning [PR #1](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/1) was merged into `development`. The key-free foundation is verified locally and open for review in [PR #20](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/20).
 
 ## Maintenance rules
 
@@ -21,7 +21,7 @@ Keep [the TRD](TRD.md) aligned with technical changes and add a concise entry un
 | D1 | Single agent folder, TRD, changelog, tracker | completed | `.agents` only; TRD and maintenance records added; documentation checks recorded below | Review PR #1 |
 | D2 | Design skills and execution guidance | completed | Four skills installed; 139 local links/anchors and 135 copied files verified; UI/UX search smoke and launcher syntax passed | Review PR #1; apply design workflow during M1/M3 |
 | D3 | Agent workflow and small GitHub issues | completed | Full AGENTS.md workflow; 17 live issues #2-#18 verified; backlog indexed; 184 local links/anchors passed | Review planning PR #1, then start a dependency-ready issue |
-| M1 | [Key-free foundation](plans/01-key-free-foundation.md) | pending | No application, manifests, or Docker files exist | Implement no-key Compose startup and main screen |
+| M1 | [Key-free foundation](plans/01-key-free-foundation.md) | completed | [PR #20](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/20): clean no-key production build, Chromium-to-FastAPI HTTP 200, SQLite restart, backend outage and recovery verified | Coordinator reviews and integrates #2 and #3 |
 | M2 | [Records, dialogue, rules](plans/02-records-dialogue-rules.md) | pending | No schema, API, rule evaluator, or job loop implemented | Start #6 after #2; follow issue dependencies |
 | M3 | [Dashboard scenarios](plans/03-dashboard-scenarios.md) | pending | No runnable dashboard or scenarios | Start design #4 after planning integration |
 | M4 | [Live voice](plans/04-live-voice-integrations.md) | pending | No live integration; provider access/capabilities unverified | Verify provider documentation and authorized test access when #3 and #6 land |
@@ -35,11 +35,11 @@ Use [the issue backlog](issues.md) for small topic tickets and dependency order.
 
 ### M1: Key-free foundation
 
-- [ ] Locked frontend/backend dependencies and production Docker images.
-- [ ] Root Compose exposes the actual Ovoz main screen on port 3000.
-- [ ] No `.env`, credentials, hosted database, or live-model download required.
-- [ ] Browser reaches backend; synthetic state survives container restart.
-- [ ] `.env.example` and README reflect verified setup.
+- [x] Locked frontend/backend dependencies and production Docker images.
+- [x] Root Compose exposes the actual Ovoz main screen on port 3000.
+- [x] No `.env`, credentials, hosted database, or live-model download required.
+- [x] Browser reaches backend; synthetic state survives container restart.
+- [x] `.env.example` and README reflect verified setup.
 
 ### M2: Records, dialogue, rules
 
@@ -76,7 +76,7 @@ Use [the issue backlog](issues.md) for small topic tickets and dependency order.
 
 ## Current limitations
 
-The repository is public and `main` is the default branch, as verified in the initial documentation run. `development` is the integration branch. The application and Docker setup are unimplemented, so hackathon startup and original-code requirements remain unmet. No live call, clinical validation, provider availability, or delivery outcome is verified. Do not treat documentation completion as app completion.
+The foundation has no check-in scenarios, durable check-in records, or live integrations. Hackathon submission and original-code requirements remain unmet. No live call, clinical validation, provider availability, or delivery outcome is verified.
 
 ## Activity log
 
@@ -87,3 +87,4 @@ The repository is public and `main` is the default branch, as verified in the in
 | 2026-11-28 | D2 | Copied complete Impeccable and UI/UX Pro Max packages; updated all five plans for always-on Ponytail, both design skills on UI work, user-first layouts, purposeful modern libraries, and GrillMe for blocked decisions. Validated 139 local links/anchors, 135 package files against sources with documented path and whitespace adaptations, UI/UX local search JSON output, launcher shell syntax, and whitespace. | Impeccable engine execution and visual review were not run; no UI exists yet. App implementation remains pending. |
 | 2026-11-28 | D3 | Expanded AGENTS.md with GitHub and maintenance operations; published and indexed 17 small issues #2-#18 with acceptance criteria and dependencies. Verified live titles/open state/body sections/dependency references, 184 local links/anchors, five issue-aware plans, and whitespace. | Implementation is still pending; no merge, release, runtime test, or real contact was performed. |
 | 2026-11-28 | D4 | Split shared-backend and live work into issue-scoped handoffs. Aligned dependencies, acceptance checks and both demo paths. | Documentation only. Integrate planning, then begin #2 and #4. |
+| 2026-11-28 | M1 | [PR #20](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/20) implements #2 and #3. On clean `ad321fe` with no `.env` or provider variables, `docker compose config` and `docker compose up --build -d` passed with a fresh volume; Next.js compiled and passed TypeScript. Chromium at 1440×900 and 375×812 showed the Ovoz demo, `key not set`, and Kamla's synthetic profile; all three `/api` requests returned 200 and appeared in FastAPI logs. SQLite had one `kamla-devi` row and the same file inode before and after `docker compose restart`. With backend stopped, `/` stayed 200, `/api/health` returned 503 and keyboard retry recovered after backend start. Normal `docker compose down` retained the scratch volume. | Immediate probes during startup/restart returned a transient reset or 503 before readiness. Browser screenshot tooling timed out; Chromium CLI captures were reviewed instead. No live functionality verified. Coordinator owns review, merge, and issue closure. |
