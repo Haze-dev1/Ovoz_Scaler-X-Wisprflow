@@ -23,7 +23,7 @@ Keep [the TRD](TRD.md) aligned with technical changes and add a concise entry un
 | D3 | Agent workflow and small GitHub issues | completed | Full AGENTS.md workflow; 17 live issues #2-#18 verified; backlog indexed; 184 local links/anchors passed | Review planning PR #1, then start a dependency-ready issue |
 | M1 | [Key-free foundation](plans/01-key-free-foundation.md) | completed | [PR #20](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/20) merged at `7e7a07ee4ef5c5ec7374b3efe2fed59ae286628a`; independent coordinator verification recorded below | Foundation dependencies #2/#3 cleared |
 | M2 | [Records, dialogue, rules](plans/02-records-dialogue-rules.md) | completed | PRs #25, #22 and [#21](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/21) integrated; coordinator acceptance recorded below | Use the integrated rules and deadlines for dashboard acceptance |
-| M3 | [Dashboard scenarios](plans/03-dashboard-scenarios.md) | in_progress | #4/#5 and [read-only saved record evidence](plans/03-dashboard-scenarios.md#saved-record-read-checkpoint) in draft PR #19 | Wire and verify recipient panels, human actions and replays on integrated #21 |
+| M3 | [Dashboard scenarios](plans/03-dashboard-scenarios.md) | completed | #4/#5/#11/#12 [observed acceptance](plans/03-dashboard-scenarios.md#follow-up-and-replay-checkpoint) on the Plan 3 branch | Coordinator reviews draft PR #19 and owns integration/issue closure |
 | M4 | [Live voice](plans/04-live-voice-integrations.md) | pending | No live integration; provider access/capabilities unverified | Verify provider documentation and authorized test access when #3 and #6 land |
 | M5 | [Submission verification](plans/05-submission-verification.md) | pending | Runtime and original-code acceptance not yet met | Verify exact candidate after M1-M3; record M4 limits separately |
 
@@ -54,14 +54,14 @@ Use [the issue backlog](issues.md) for small topic tickets and dependency order.
 
 ### M3: Dashboard scenarios
 
-- [x] Both design skills used; [user tasks, layout hierarchy, design decisions, and library choices](plans/03-dashboard-design.md) recorded. [Design verification](plans/03-dashboard-scenarios.md#verification-evidence) is documented; runtime compatibility pending #5.
+- [x] Both design skills used; [user tasks, layout hierarchy, design decisions, and library choices](plans/03-dashboard-design.md) recorded. [Design verification](plans/03-dashboard-scenarios.md#verification-evidence) and production build compatibility are documented.
 - [x] Responsive care-team shell preserves key-free startup, real readiness and keyboard retry; unavailable replay/record actions are labelled as such. See [shell evidence](plans/03-dashboard-scenarios.md#5-shell-checkpoint).
-- [ ] Normal, Ran out, and Chest pain + BP 190/110 use the shared backend flow.
+- [x] Normal, Ran out, and Chest pain + BP 190/110 use the shared backend flow.
 - [x] Synthetic history, ordered transcript and structured records use saved state; selection survives reload.
-- [ ] All recipient panels use saved state.
-- [ ] ASHA completion, doctor acknowledgement/resolution, and timeout paths work.
-- [ ] Reload, duplicate clicks, errors, keyboard access, and narrow layout verified.
-- [ ] Initial scenario actions visible within one minute, with observed evidence.
+- [x] All recipient panels use saved state.
+- [x] ASHA completion, doctor acknowledgement/resolution, and timeout paths work.
+- [x] Reload, duplicate clicks, errors, keyboard access, and narrow layout verified.
+- [x] Initial scenario actions visible within one minute, with observed evidence.
 
 ### M4: Live handset demo and optional integrations
 
@@ -81,7 +81,7 @@ Use [the issue backlog](issues.md) for small topic tickets and dependency order.
 
 ## Current limitations
 
-The synthetic backend provides routed check-ins and simulated follow-up; dashboard scenario replay, live calls, clinical validation, provider availability, and external delivery remain unverified.
+The Plan 3 branch has verified key-free synthetic replay and persisted follow-up; its draft is not merged. Live calls, clinical validation, provider availability and external delivery remain unverified.
 
 ## Activity log
 
@@ -107,3 +107,4 @@ The synthetic backend provides routed check-ins and simulated follow-up; dashboa
 | 2026-11-28 | #7/#8 integration | [PR #22](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/22) merged at `a0d182dd8ea0b3b42cf58dc7e154b94c0f60d8d2`. [Independent coordinator acceptance](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/22#issuecomment-7243467137) at exact PR head `9d3fa9de68de7d6098e0d0d4021b6c3b9e97eab1` verified fresh-volume no-key Compose, same-origin dialogue and restart correctness, and all nine dialogue/records tests in the production backend image. | #8 accepted; #7 keeps its queued-work cancellation gate in #10. This evidence covers #22, not routing/jobs. |
 | 2026-11-28 | M2 · #9/#10 integration | [Draft PR #21](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/21): fresh-volume no-key `docker compose config -q` and `up --build -d --wait` on port 13022 passed; `python -m unittest -v test_records test_dialogue test_routing_jobs backend.tests.test_routing` passed 29 tests in the production backend image. Headless Chromium verified the entry screen; same-origin HTTP proved immediate single incident/action, candidate exclusion, confirmed BP evidence, simulated handoff distinct from acknowledgement, and unchanged records after `docker compose restart backend`. Injected-clock tests proved both race orders, preserved attempted actions, retries across midnight/restart, lease recovery, and the #7 queued-work cancellation gate. | Initial test run exposed an old records fixture starting routine work after a red incident. Moved the fixture's attempt start before the report; the later runs passed. All work is synthetic; no provider, clinical or delivery outcomes verified. Coordinator owns merge and issue closure. |
 | 2026-11-28 | #9/#10 integration | [PR #21](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/21) merged at `524e75ca981f4691f6b98f4b6f93491158e2657f`. [Independent coordinator acceptance](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/21#issuecomment-7243751728) at `8afce6df8353a900583f80eeb3767ab65563cc48`: no-key Compose, same-origin dialogue, restart replay and 29 backend tests passed, including immediate red, BP corroboration, timeout races, durable jobs and queued cancellation. | No live contact or CI checks; #7/#9/#10 closed by coordinator; Plan 3 now unblocked. |
+| 2026-11-29 | M3 / #11/#12 | On `91ae4fc`, no-key Compose (default 3000 and accelerated scratch), 30 backend tests, all three Chromium replays, action targeting/reload/restart and accelerated fallback passed. First saved follow-up: 66/1,475/1,496 ms. [Commands, outcomes and failures](plans/03-dashboard-scenarios.md#follow-up-and-replay-checkpoint). | Draft PR #19 is ready for coordinator review; no live send or CI pass claimed. |
