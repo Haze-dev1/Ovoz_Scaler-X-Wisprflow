@@ -6,13 +6,17 @@ Record meaningful repository and product changes under `Development` until a rel
 
 ### Added
 
+- Complete Impeccable and UI/UX Pro Max skill packages with their references, scripts, and local data. [PR #1](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/1)
+
 - Product requirements, patient and care-team user flows, five detailed implementation plans, and reviewed copies of the six source documents. [PR #1](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/1)
 - Technical requirements covering architecture, no-key Docker startup, records, API contracts, dialogue, deterministic escalation, provider boundaries, and verification. [PR #1](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/1)
 - An implementation tracker with milestone status, completion evidence, blockers, and an append-only activity log. [PR #1](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/1)
 
 ### Changed
 
-- Consolidated Ponytail and GrillMe under `.agents/skills` and removed `.codex` and the skill-discovery symlink. `AGENTS.md` contains only those two skill entries. [PR #1](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/1)
+- Every plan now requires Ponytail throughout, both design skills for UI work, user-first layouts, modern design libraries with a concrete purpose, and GrillMe for blocked decisions requiring input. [PR #1](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/1)
+
+- Consolidated Ponytail, GrillMe, Impeccable, and UI/UX Pro Max under `.agents/skills` and removed `.codex` and the skill-discovery symlink. `AGENTS.md` contains only the four skill entries. [PR #1](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/1)
 - Documented feature-branch PRs into `development`, separate promotion to default branch `main`, and ongoing TRD, changelog, and tracker maintenance. [PR #1](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/1)
 
 No application code, Docker runtime, or live integration has been delivered yet.

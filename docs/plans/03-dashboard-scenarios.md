@@ -8,9 +8,17 @@ Continue through all steps that do not need user input. Stop only for an indispe
 
 Keep this plan's checklist and status in [the tracker](../tracker.md), including completed items, evidence, blockers, and the next concrete action. Preserve other plans' state. Update the root [changelog](../../CHANGELOG.md) under `Development` for every meaningful change, and keep the TRD aligned with implemented decisions. After context compaction, resume from that file and the current diff. Do not revisit settled product choices unless new evidence contradicts them.
 
-Use the smallest sufficient implementation. Prefer current dependencies, the Python standard library, and native browser controls. Add no speculative service layers or plugin framework. Pin real dependency versions after checking official documentation and runtime compatibility; do not treat identifiers in old source prompts as verified. Keep secrets out of source, browser bundles, logs, and evidence.
+Use the smallest sufficient implementation. Reuse current dependencies and the Python standard library where appropriate. For UI, use the selected design libraries and accessible primitives when they improve the experience. Add no speculative service layers or plugin framework. Pin real dependency versions after checking official documentation and runtime compatibility; do not treat identifiers in old source prompts as verified. Keep secrets out of source, browser bundles, logs, and evidence.
 
 Work on a fresh task branch from the latest `origin/development`. Review and commit intended files, push the task branch, and open a PR into `development` when the user has authorized that delivery. Follow the root README's branch conventions. Finish with `Blocked on me`, `Changed`, and `Found`, listing checks actually run and marking unverified behavior. Do not report a feature complete because code exists.
+
+### Required skill workflow
+
+- Always load [Ponytail](../../.agents/skills/ponytail/SKILL.md) at the start of this plan and keep it active throughout. Keep implementation simple while delivering the full requested product and visual quality.
+- Whenever designing, implementing, or reviewing UI, load both [Impeccable](../../.agents/skills/impeccable/SKILL.md) and [UI/UX Pro Max](../../.agents/skills/ui-ux-pro-max/SKILL.md). Use their local references/search tools and preserve accepted design decisions across plans. Backend-only work does not need a design run.
+- Put yourself in the user's place before arranging a screen. Sunita needs to find whom to visit and why; Dr. Sharma needs to identify and acknowledge an unresolved red incident; Rakesh needs an honest, concise update; a judge needs an obvious way to run and understand a scenario. Kamla uses the spoken call, so no dashboard decision may add reading or typing to her flow. Write down each screen's primary task, information priority, and shortest clear path to action before implementing it.
+- Use [GrillMe](../../.agents/skills/grill-me/SKILL.md) when stuck on ambiguity that requires a user decision. First inspect code, docs, and available facts yourself. Present the blocking decision with a recommendation and focused options; wait for that answer before dependent work and continue independent tasks. Resolve routine technical choices autonomously.
+- Use modern design libraries when they help deliver a polished interface: cohesive component primitives, a consistent SVG icon set, accessible data views, and purposeful motion. Choose a compatible set during implementation, verify current official documentation, and pin installed versions. Prefer the selected library over rebuilding its controls; add each dependency for a visible user benefit. Respect reduced-motion, keyboard operation, readable Hindi, bundle/runtime performance, and no-key Docker startup.
 
 ## Whole task and outcome
 
@@ -21,6 +29,14 @@ Deliver the complete no-key product experience. A judge runs a synthetic Hindi c
 ## Scope and suggested files
 
 Extend the existing Next.js page and API client, adding components only where they make the screen easier to maintain. Put deterministic fixture responses in a small backend fixture module or JSON file. Add a single server event stream or simple polling mechanism; choose the smallest one that shows ordered updates. Do not require Supabase realtime for this path.
+
+## User-first layout and design preparation
+
+Before implementing components, use both design skills to choose a coherent visual direction and document layout, typography, spacing, semantic colors, component states, and motion. Preserve the product's no-gradient/no-emoji direction. Record design decisions in the skills' supported design artifacts and link them from the tracker; keep product facts authoritative in product.md and this plan.
+
+Walk through the actual jobs: Sunita opens the page to find today's highest-priority visit; Dr. Sharma needs the reported evidence and an unmistakable acknowledgement action; Rakesh needs a short accurate update. For each job, identify what must be visible immediately, what can expand on demand, and the number of actions needed to complete it. Use urgency and task frequency to set hierarchy. Keep live transcript activity from pushing urgent controls out of view. On small screens, reflow into a clear reading order with the active incident or task and its action reachable without navigating decorative content.
+
+Select a compatible set of modern component primitives, icons, and motion helpers using the design skills and current official docs. Use a chart library only when trends have enough real data and help a decision. Keep design tokens and patterns consistent across normal, warning, red, loading, empty, and failed states. Verify keyboard navigation, reduced motion, and Hindi text wrapping alongside visual quality.
 
 ## Screen contract
 

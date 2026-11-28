@@ -19,6 +19,7 @@ Keep [the TRD](TRD.md) aligned with technical changes and add a concise entry un
 | --- | --- | --- | --- | --- |
 | D0 | Product, user flows, sources, five plans | completed | Files in PR #1; original docs passed 61-link validation and source-copy equality checks at `3cf2abe` | Keep aligned with accepted implementation decisions |
 | D1 | Single agent folder, TRD, changelog, tracker | completed | `.agents` only; TRD and maintenance records added; documentation checks recorded below | Review PR #1 |
+| D2 | Design skills and execution guidance | completed | Four skills installed; 139 local links/anchors and 135 copied files verified; UI/UX search smoke and launcher syntax passed | Review PR #1; apply design workflow during M1/M3 |
 | M1 | [Key-free foundation](plans/01-key-free-foundation.md) | pending | No application, manifests, or Docker files exist | Implement no-key Compose startup and main screen |
 | M2 | [Records, dialogue, rules](plans/02-records-dialogue-rules.md) | pending | No schema, API, rule evaluator, or job loop implemented | Implement after M1; use TRD contracts |
 | M3 | [Dashboard scenarios](plans/03-dashboard-scenarios.md) | pending | No runnable dashboard or scenarios | Implement after M1/M2 |
@@ -43,6 +44,8 @@ Keep [the TRD](TRD.md) aligned with technical changes and add a concise entry un
 - [ ] Persistent retries, acknowledgement deadlines, job recovery, and opt-out cancellation.
 
 ### M3: Dashboard scenarios
+
+- [ ] Both design skills used; user tasks, layout hierarchy, design decisions, and library choices recorded.
 
 - [ ] Normal, Ran out, and Chest pain + BP 190/110 use the shared backend flow.
 - [ ] Transcript, structured records, and all recipient panels use saved state.
@@ -76,3 +79,4 @@ The repository is public and `main` is the default branch, as verified in the in
 | --- | --- | --- | --- |
 | 2026-11-28 | D0 | Added product, user flows, five plans, source review, skill setup and branch workflow in commit `3cf2abe`; opened PR #1 into development. Validated 61 local links/anchors, six byte-identical source copies, both original skill paths, and staged whitespace. | Documentation only; no runtime tests or CI pass claimed. |
 | 2026-11-28 | D1 | Consolidated skills into `.agents`; added TRD, changelog and this tracker; updated plan maintenance contracts. Documentation validation passed for 110 local links/anchors, sole real skill folder, five tracker-aware plans, source equality and whitespace. | Application checks remain pending. Review PR #1, then start M1. |
+| 2026-11-28 | D2 | Copied complete Impeccable and UI/UX Pro Max packages; updated all five plans for always-on Ponytail, both design skills on UI work, user-first layouts, purposeful modern libraries, and GrillMe for blocked decisions. Validated 139 local links/anchors, 135 package files against sources with documented path and whitespace adaptations, UI/UX local search JSON output, launcher shell syntax, and whitespace. | Impeccable engine execution and visual review were not run; no UI exists yet. App implementation remains pending. |

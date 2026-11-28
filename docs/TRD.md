@@ -32,8 +32,8 @@ Immediate red processing occurs in the event ingestion path. Final-call extracti
 ## Proposed repository layout
 
 ```text
-.agents/skills/            Ponytail and GrillMe only
-AGENTS.md                 Two skill links only
+.agents/skills/            Four project skills
+AGENTS.md                 Four skill links only
 CHANGELOG.md              Curated changes and PR links
 README.md                 Setup, branch workflow, maintenance
 backend/                  FastAPI, storage, rules, dialogue, jobs, providers
@@ -45,6 +45,16 @@ docs/                     Product, Userflow, TRD, plans, tracker, references
 ```
 
 Place tests with the backend/frontend tooling that actually exists. Add modules only when implementation needs them; these are suggested locations, not a demand for empty files.
+
+## UI design and library requirements
+
+Use Ponytail throughout implementation and both [Impeccable](../.agents/skills/impeccable/SKILL.md) and [UI/UX Pro Max](../.agents/skills/ui-ux-pro-max/SKILL.md) for UI work. Use [GrillMe](../.agents/skills/grill-me/SKILL.md) when a blocking ambiguity requires a user decision. The libraries are not selected or installed yet; verify compatible versions and official APIs during the build.
+
+Choose a cohesive modern UI toolkit for accessible controls, consistent SVG icons, useful data views, and purposeful animation. Component, icon, chart, and motion libraries are permitted where they support a concrete interaction or visual goal. Reuse the chosen toolkit across screens, document selections and tradeoffs here, and keep no-key startup intact. Do not install every possible library or add charts without meaningful data.
+
+Organize each screen around its user's immediate decision. ASHA work prioritizes whom to visit and why; the doctor view prioritizes unresolved red incidents and acknowledgement; family summaries distinguish known from missing information. Keep advanced settings secondary to the current task. The initial dashboard must make scenario selection and its resulting record easy for judges to follow, while Kamla's experience stays entirely voice-based.
+
+Use responsive layouts, clear hierarchy, readable Hindi/Latin typography, accessible contrast, persistent focus feedback, explicit loading/error states, and reduced-motion support. Motion explains state changes without delaying urgent actions or hiding content. Review realistic tasks on desktop and a narrow viewport, then record observed issues and fixes in the tracker. Follow Impeccable's bounded visual-review passes.
 
 ## Runtime and configuration
 

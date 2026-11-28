@@ -12,4 +12,4 @@
 
 Status on 2026-11-28: planning only. Every feature is unimplemented. The source files are preserved in [references](references/README.md); they provide context rather than proof of working integrations or clinical, legal, or market claims. Product and user-flow decisions in these docs govern the planned hackathon build where older notes disagree.
 
-Branch and PR rules live in the root [README](../README.md). Agent instructions contain only the two requested skills.
+Branch and PR rules live in the root [README](../README.md). Agent instructions contain only the four requested skill entries.
