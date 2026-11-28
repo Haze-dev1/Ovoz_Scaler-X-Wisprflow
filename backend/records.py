@@ -99,19 +99,35 @@ def utc_text(value: datetime) -> str:
     return value.astimezone(timezone.utc).isoformat(timespec='microseconds')
 
 def create_check_in(db: sqlite3.Connection, key: str, request: CreateCheckIn, now: datetime) -> CreatedCheckIn:
-    patient = patient_row(db, request.patient_id)
+    return _create_check_in(db, key, request, now, patient_row(db, request.patient_id), mode='demo')
+
+
+def create_manual_live_check_in(db: sqlite3.Connection, key: str, patient_id: str, now: datetime) -> CreatedCheckIn:
+    # Private entry point; the live boundary authenticates and authorizes before calling it.
+    patient = db.execute('SELECT * FROM demo_patients WHERE id = ? AND synthetic = 0', (patient_id,)).fetchone()
+    if patient is None:
+        raise HTTPException(404, 'Live patient not found')
+    if patient['consent_state'] in ('refused', 'withdrawn'):
+        raise HTTPException(403, 'Live patient has opted out')
+    local_date = now.astimezone(ZoneInfo(patient['timezone'])).date()
+    request = CreateCheckIn(patient_id=patient_id, local_date=local_date, origin='manual', mode='live')
+    return _create_check_in(db, key, request, now, patient, mode='live')
+
+
+def _create_check_in(db: sqlite3.Connection, key: str, request: CreateCheckIn, now: datetime,
+                     patient: sqlite3.Row, *, mode: Mode) -> CreatedCheckIn:
     canonical = request.model_dump_json()
     prior = db.execute('''SELECT c.id, c.created_at, c.request_json, a.id AS initial_attempt_id
         FROM check_ins c JOIN attempts a ON a.check_in_id = c.id AND a.number = 1
-        WHERE c.patient_id = ? AND c.idempotency_key = ? AND c.mode = 'demo'
+        WHERE c.patient_id = ? AND c.idempotency_key = ? AND c.mode = ?
         ''',
-        (request.patient_id, key)).fetchone()
+        (request.patient_id, key, mode)).fetchone()
     if prior is not None:
         if prior['request_json'] != canonical:
             raise HTTPException(409, 'Creation key already used with different input')
         return CreatedCheckIn(**request.model_dump(), id=prior['id'], created_at=prior['created_at'],
                               initial_attempt_id=prior['initial_attempt_id'])
-    if request.mode != 'demo':
+    if request.mode != mode:
         raise HTTPException(403, 'Live records are disabled')
 
     check_in_id, attempt_id = uuid4().hex, uuid4().hex

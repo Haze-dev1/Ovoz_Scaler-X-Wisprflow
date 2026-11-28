@@ -8,6 +8,7 @@ from typing import Annotated
 from fastapi import FastAPI, Header, HTTPException, Query
 from fastapi.responses import JSONResponse
 
+import live_boundary
 import records
 from record_models import (
     AppendEvent, CheckInDetail, CheckInSummary, CreateCheckIn, CreatedCheckIn,
@@ -20,12 +21,14 @@ CONFLICT = {409: {'description': 'Incompatible key reuse or conflicting record'}
 
 
 @asynccontextmanager
-async def lifespan(_: FastAPI):
+async def lifespan(app: FastAPI):
     records.initialize(DATABASE_PATH)
-    yield
+    async with live_boundary.lifespan(app, DATABASE_PATH):
+        yield
 
 
 app = FastAPI(title='Ovoz', lifespan=lifespan)
+app.include_router(live_boundary.router)
 
 
 @app.exception_handler(sqlite3.OperationalError)
@@ -43,7 +46,7 @@ def health():
 
 @app.get('/api/capabilities')
 def capabilities():
-    return {'mode': 'demo', 'live': {'available': False, 'reason': 'key not set'}}
+    return {'mode': 'demo', 'live': {'available': False, 'reason': app.state.live_reason}}
 
 
 @app.get('/api/patients/{patient_id}', responses=NOT_FOUND)

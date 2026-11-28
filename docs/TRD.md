@@ -140,7 +140,7 @@ Implemented routes and exact models are available from backend `GET /openapi.jso
 
 Repeated matching idempotency keys return the original result. Reusing a key with incompatible payload returns 409. Missing records return 404; invalid payloads return 422 or the framework's documented validation response. Authentication and authorization failures use 401/403 as appropriate. Provider failures return a safe error code/message and request ID, with no stack trace or credential value. A failed provider action remains persisted for inspection.
 
-The [researched Plan 4 provider contract](plans/04-live-voice-integrations.md#plivo-contract) selects bidirectional Plivo WSS, 8 kHz G.711 μ-law, V3 HTTP and upgrade verification, separate nonce and durable event handling, and reconciliation before redial. These are staged decisions, not enabled endpoints. Server-side scheduled events use the same validated application handlers without making artificial HTTP calls to themselves.
+The [Plan 4 provider contract](plans/04-live-voice-integrations.md#plivo-contract) selects bidirectional Plivo WSS, 8 kHz G.711 μ-law and V3 HTTP/upgrade verification. The [optional HTTP control plane](plans/04-live-voice-integrations.md#implemented-http-boundary-13) reserves live attempts and authenticates call-status webhooks, but is unavailable in default Compose. It does not implement WSS media, place calls or send messages. Server-side scheduled events use the same validated application handlers without making artificial HTTP calls to themselves.
 
 ## Dialogue and rule execution
 
@@ -170,6 +170,8 @@ Enabling live data requires an authenticated operator boundary and authorization
 
 Validate destinations against an explicit authorized allowlist. Authenticate callbacks using verified provider signatures and expected URL/body semantics; validate size and shape before applying state. Replay suppression complements signature verification. Limit live call-creation requests and use timeouts. Keep media transport controls separate from public demo routes.
 
+When explicitly configured, the private Plivo control plane adds `plivo_intents` and `plivo_nonces` to the same SQLite DB without changing the core records schema version. Transactional reservations reuse shared `check_ins`/`attempts`; `attempts.provider_call_id` is bound only by a signed matching callback. Replay digests and transport phase commit together; terminal phases never reopen. An atomic dispatch claim is non-repeatable, including after restart. A held, inconclusive attempt has no timer-based release, and there is no CDR query/dispatcher in this checkpoint. The demo API still reads/writes synthetic records only.
+
 Secrets stay server-side. Render transcript/notes as inert text; keep same-origin browser requests and avoid wildcard credentialed CORS. Redact logs and errors; store no raw recordings by default. Do not put real health records, contacts, or credentials in Git, screenshots, or tracker evidence. Real-data retention/deletion policy is unresolved and must be settled before enrolling patients.
 
 Optional Supabase setup includes migrations and operation-specific RLS policies in the same change. Service credentials never reach the browser. Switching storage must be explicit; migrating existing records or dual writing is outside the initial prototype.
@@ -190,7 +192,7 @@ No benchmark result is claimed yet. Target synthetic event-to-visible-action lat
 
 ## Open implementation decisions
 
-[Plan 4](plans/04-live-voice-integrations.md#speech-and-package-selection) records publicly documented provider contracts and offline-compatible candidate packages. Account eligibility, authenticated API/model access, public ingress and handset caller ID remain unverified. Use Pipecat core with the shared Ovoz dialogue, not the incompatible Pipecat Flows release. Operator authentication, pre-identity/pre-consent live red policy, live emergency wording and real-data retention are pending. Track evidence and blockers in [the tracker](tracker.md). Missing provider access must not block the key-free build.
+[Plan 4](plans/04-live-voice-integrations.md#speech-and-package-selection) records publicly documented provider contracts and offline-compatible candidate packages. Account eligibility, authenticated API/model access, public ingress and handset caller ID remain unverified. Use Pipecat core with the shared Ovoz dialogue, not the incompatible Pipecat Flows release. Operator reservation auth is implemented for a private host process; a patient/care-team live authorization system, pre-identity/pre-consent live red policy, live emergency wording and real-data retention are pending. Track evidence and blockers in [the tracker](tracker.md). Missing provider access must not block the key-free build.
 
 ## Maintenance
 

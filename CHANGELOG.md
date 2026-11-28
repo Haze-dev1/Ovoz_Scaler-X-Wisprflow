@@ -6,7 +6,7 @@ Record meaningful repository and product changes under `Development` until a rel
 
 ### Added
 
-- Document the optional Plivo/Sarvam voice contract and add offline SDK, codec and service-constructor checks for #13/#14. No live endpoints or dependencies are enabled in Compose. [Draft PR #23](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/23)
+- Add an opt-in Plivo control plane for authenticated, allowlisted reservations, replay-safe call-status callbacks and durable reconciliation against shared records. Document the live voice contract and verify it with offline fixtures; no dispatch, media or provider dependencies are enabled in Compose. [Draft PR #23](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/23)
 
 - Versioned SQLite check-in records and in-place foundation upgrade; validated, idempotent creation and event ingestion, ordered history, explicit uncertainty, and correction/confirmation provenance. [PR #25](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/25)
 
