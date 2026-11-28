@@ -6,6 +6,8 @@ Record meaningful repository and product changes under `Development` until a rel
 
 ### Added
 
+- Versioned SQLite check-in records and in-place foundation upgrade; validated, idempotent creation and event ingestion, ordered history, explicit uncertainty, and correction/confirmation provenance. [PR #25](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/25)
+
 - Key-free Ovoz entry screen, locked Next.js and FastAPI services, same-origin readiness and retry, and a persistent synthetic SQLite profile in production Docker Compose. [PR #20](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/20)
 
 - Versioned Hindi prompts and synthetic acceptance fixtures for seven-step check-ins, consent, due doses, reading correction, and partial outcomes. Runtime integration is pending. [PR #22](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/22)
