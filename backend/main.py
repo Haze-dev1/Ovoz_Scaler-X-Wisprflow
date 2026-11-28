@@ -1,75 +1,81 @@
 import os
 import sqlite3
-from contextlib import asynccontextmanager, closing
+from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 from pathlib import Path
+from typing import Annotated
 
-from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
+from fastapi import FastAPI, Header, HTTPException, Query
+from fastapi.responses import JSONResponse
 
-DATABASE_PATH = Path(os.environ.get("DATABASE_PATH", ".data/ovoz.sqlite3"))
-DEMO_PATIENT = ("kamla-devi", "Kamla Devi", 67, "Sitapur, Uttar Pradesh", "Asia/Kolkata")
+import records
+from record_models import (
+    AppendEvent, CheckInDetail, CheckInSummary, CreateCheckIn, CreatedCheckIn,
+    Key, Mode, Patient, RecordID, SavedEvent,
+)
 
-
-class DemoPatient(BaseModel):
-    id: str
-    name: str
-    age: int
-    location: str
-    timezone: str
-
-
-def seed_database() -> None:
-    DATABASE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with closing(sqlite3.connect(DATABASE_PATH)) as db, db:
-        db.execute("""
-            CREATE TABLE IF NOT EXISTS demo_patients (
-                id TEXT PRIMARY KEY NOT NULL,
-                name TEXT NOT NULL,
-                age INTEGER NOT NULL,
-                location TEXT NOT NULL,
-                timezone TEXT NOT NULL
-            )
-            """)
-        db.execute(
-            "INSERT INTO demo_patients VALUES (?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING",
-            DEMO_PATIENT,
-        )
-
-
-def read_patient(patient_id: str) -> DemoPatient | None:
-    try:
-        with closing(sqlite3.connect(f"{DATABASE_PATH.resolve().as_uri()}?mode=ro", uri=True)) as db:
-            db.row_factory = sqlite3.Row
-            row = db.execute("SELECT * FROM demo_patients WHERE id = ?", (patient_id,)).fetchone()
-    except sqlite3.Error as exc:
-        raise HTTPException(503, "Demo storage unavailable") from exc
-    return DemoPatient(**dict(row)) if row is not None else None
+DATABASE_PATH = Path(os.environ.get('DATABASE_PATH', '.data/ovoz.sqlite3'))
+NOT_FOUND = {404: {'description': 'Record not found'}}
+CONFLICT = {409: {'description': 'Incompatible key reuse or conflicting record'}}
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    seed_database()
+    records.initialize(DATABASE_PATH)
     yield
 
 
-app = FastAPI(title="Ovoz", lifespan=lifespan)
+app = FastAPI(title='Ovoz', lifespan=lifespan)
 
 
-@app.get("/api/health")
+@app.exception_handler(sqlite3.OperationalError)
+async def storage_unavailable(_, __):
+    return JSONResponse(status_code=503, content={'detail': 'Demo storage unavailable'})
+
+
+@app.get('/api/health')
 def health():
-    if read_patient(DEMO_PATIENT[0]) is None:
-        raise HTTPException(503, "Demo seed unavailable")
-    return {"status": "ready", "mode": "demo", "storage": "sqlite"}
+    with records.connection(DATABASE_PATH) as db:
+        if not records.ready(db):
+            raise HTTPException(503, 'Demo storage not ready')
+    return {'status': 'ready', 'mode': 'demo', 'storage': 'sqlite'}
 
 
-@app.get("/api/capabilities")
+@app.get('/api/capabilities')
 def capabilities():
-    return {"mode": "demo", "live": {"available": False, "reason": "key not set"}}
+    return {'mode': 'demo', 'live': {'available': False, 'reason': 'key not set'}}
 
 
-@app.get("/api/patients/{patient_id}")
-def patient(patient_id: str) -> DemoPatient:
-    result = read_patient(patient_id)
-    if result is None:
-        raise HTTPException(404, "Demo patient not found")
-    return result
+@app.get('/api/patients/{patient_id}', responses=NOT_FOUND)
+def patient(patient_id: Key) -> Patient:
+    with records.connection(DATABASE_PATH) as db:
+        return records.read_patient(db, patient_id)
+
+
+@app.post('/api/check-ins', status_code=201,
+          responses=NOT_FOUND | CONFLICT | {403: {'description': 'Live records are disabled'}})
+def create_check_in(request: CreateCheckIn, idempotency_key: Annotated[Key, Header()]) -> CreatedCheckIn:
+    with records.connection(DATABASE_PATH, write=True) as db:
+        return records.create_check_in(db, idempotency_key, request, datetime.now(timezone.utc))
+
+
+@app.get('/api/check-ins')
+def list_check_ins(
+    patient_id: Key | None = None, mode: Mode | None = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 25,
+    offset: Annotated[int, Query(ge=0, le=2**63 - 1)] = 0,
+) -> list[CheckInSummary]:
+    with records.connection(DATABASE_PATH) as db:
+        return records.list_check_ins(db, patient_id, mode, limit, offset)
+
+
+@app.get('/api/check-ins/{check_in_id}', responses=NOT_FOUND)
+def read_check_in(check_in_id: RecordID) -> CheckInDetail:
+    with records.connection(DATABASE_PATH) as db:
+        return records.read_check_in(db, check_in_id)
+
+
+@app.post('/api/check-ins/{check_in_id}/events', status_code=201, responses=NOT_FOUND | CONFLICT)
+def append_event(check_in_id: RecordID, request: AppendEvent) -> SavedEvent:
+    with records.connection(DATABASE_PATH, write=True) as db:
+        return records.append_event(db, check_in_id, request, datetime.now(timezone.utc))

@@ -8,7 +8,7 @@ updated: 2026-11-28
 
 ## Status and authority
 
-The foundation implements the demo entry screen, readiness paths, and a synthetic SQLite fixture. The care-team dashboard, check-in processing, and live integrations below remain acceptance contracts. See [the tracker](tracker.md) for verification evidence.
+The foundation implements the demo entry screen, readiness paths, and a synthetic SQLite fixture. Issue #6 adds persistent check-ins and ordered, structured event ingestion. Dialogue, rules, follow-up execution, the care-team dashboard, and live integrations remain acceptance contracts. See [the tracker](tracker.md) for verification evidence.
 
 [Product](product.md) defines intended behavior and scope. [User flows](Userflow.md) define interaction paths. This TRD defines technical contracts, while [plans](plans/README.md) define build order and [the tracker](tracker.md) records observed progress. Historical source conflicts and prototype-policy assumptions remain in [the source review](references/README.md).
 
@@ -98,7 +98,13 @@ Reading confirmation preserves the candidate and correction history. Only an exp
 
 Use parameterized queries, foreign keys, short transactions, and schema versioning. Seed initialization is idempotent. Demo history survives process and container restart; named-volume deletion is an explicit reset action, not normal shutdown.
 
-The foundation's `demo_patients` table stores a single fictional profile, `kamla-devi`. FastAPI seeds before serving, inserting by primary key with conflict-do-nothing so subsequent startups preserve existing rows. The next records plan owns clinical schemas and migrations; this table does not store real patients, prescriptions, or check-in history.
+Schema version 1 upgrades the foundation's unversioned `demo_patients` table in place, preserving its existing profile fields. A fresh file follows the same migration. Schema, synthetic recipients and prescriptions, and `PRAGMA user_version` commit together; subsequent startups do not reseed. Reads open SQLite read-only; write connections enable foreign keys and use `BEGIN IMMEDIATE` so key lookups, sequence allocation, event insertion and projection changes serialize. A detail read uses one snapshot.
+
+Creation commits a pending check-in, initial attempt and immutable due-opportunity snapshot. For scheduled check-ins the cutoff is the patient's local routine time on that date; manual and scenario use their creation instant. Each opportunity is one prescribed schedule occurrence, not one prescription row. A null dose response means no observation (distinct from an explicit unclear response).
+
+Typed event payloads retain observations and provenance; dose and reading tables point to the current event, avoiding duplicate numeric data. A replacement dose or reading references the current source event for that field. It never rewrites the original. Numeric readings start as candidates; a separate patient confirmation can apply only to the current complete candidate. A correction clears current confirmation, and partial BP can never be confirmed. Read `readings[].state` and `confirmation_event_id`, not the numeric candidate alone, when integrating a rule evaluator. Reported symptoms and mood are independent events (null means unclear); no raw audio or rule evaluation is accepted by these handlers.
+
+The schema stores nullable severity and rule reasons, ASHA tasks and completion audit, doctor incidents and separate acknowledgement/resolution events, ordered recipient actions, and due jobs with deduplication and claim fields. #9–10 own creating and processing that work. No route in #6 sends a call or message; only synthetic patients and demo check-ins are accessible.
 
 Enforce uniqueness for scheduled patient/local-date check-ins, provider/source events, dose responses per opportunity/check-in, incident per check-in, and recipient action purpose per incident/check-in and recipient. Scenario runs have independent run IDs so repeated fixtures do not collide with daily scheduling. Prevent concurrent active call attempts for a patient.
 
@@ -126,7 +132,11 @@ The following `/api` routes are the proposed browser-facing contract. Next.js fo
 | `POST /api/incidents/{id}/resolve` | Separate audited human resolution action |
 | `POST /api/providers/{provider}/callbacks` | Provider-authenticated, validated, deduplicated events; exact route may vary by verified SDK |
 
-The foundation implements `GET /api/health` (ready only when SQLite can read the fixture), `GET /api/capabilities` (demo mode; live unavailable with `key not set`), and `GET /api/patients/kamla-devi` (fictional profile). Next.js only forwards those three GET paths. It never caches responses and returns a generic 503 on upstream failure or a three-second timeout. The entry screen still renders when the backend is down and offers a retry.
+Implemented routes and exact models are available from backend `GET /openapi.json`. The Next.js proxy allowlists the three foundation GETs and the four check-in operations; it forwards query parameters and the creation idempotency header, preserves expected application statuses, and returns a generic 503 on transport failure or a three-second upstream timeout. The entry screen still renders and offers a retry when the backend is down.
+
+- `POST /api/check-ins` requires `Idempotency-Key` scoped to a patient. The body specifies `patient_id`, `local_date` (`YYYY-MM-DD`), `origin`, optional `mode` (default `demo`), and `scenario_run_id` exactly when origin is `scenario`. A reused scheduled date or scenario run with a different creation key returns 409. An intentional new synthetic run uses a new run ID and key.
+- `POST /api/check-ins/{id}/events` uses `(check-in ID, source, source_event_id)` as its required event key. Supply a timezone-aware `occurred_at`, `speaker`, discriminated `payload`, and any `attempt_id` or `corrects_event_id`. The server assigns a separate stable event ID and sequence. It normalizes timestamps to UTC; acceptance order, not the caller's timestamps, defines sequence. Both POSTs return 201 with the same immutable result on a matching replay, even after later changes or restart.
+- `GET /api/check-ins` uses `patient_id` and `mode` filters, `limit` (1–100, default 25) and `offset` (default 0). It returns newest first, with ID as the tiebreaker. Detail returns attempts by number, events by sequence, dose opportunities by due time, readings by kind, and actions by persisted sequence.
 
 Repeated matching idempotency keys return the original result. Reusing a key with incompatible payload returns 409. Missing records return 404; invalid payloads return 422 or the framework's documented validation response. Authentication and authorization failures use 401/403 as appropriate. Provider failures return a safe error code/message and request ID, with no stack trace or credential value. A failed provider action remains persisted for inspection.
 
