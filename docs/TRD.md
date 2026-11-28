@@ -162,7 +162,13 @@ Validate destinations against an explicit authorized allowlist. Authenticate cal
 
 Secrets stay server-side. Render transcript/notes as inert text; keep same-origin browser requests and avoid wildcard credentialed CORS. Redact logs and errors; store no raw recordings by default. Do not put real health records, contacts, or credentials in Git, screenshots, or tracker evidence. Real-data retention/deletion policy is unresolved and must be settled before enrolling patients.
 
-Optional Supabase setup includes migrations and operation-specific RLS policies in the same change. Service credentials never reach the browser. Switching storage must be explicit; migrating existing records or dual writing is outside the initial prototype.
+### Live follow-up and optional capabilities
+
+- **Transfer:** An accepted Plivo redirect is not a bridge. Bind the persisted handoff to its original leg and authenticated Dial outcome; treat answer, bridge, failed transfer, doctor alert, explicit incident acknowledgement and resolution as separate facts. Capture the authorized actor, incident, method, time and outcome for acknowledgement. The original incident deadline is independent of transfer callbacks.
+- **Supabase (deferred):** Implement only after #6/#13 merge and a hosted need is established. Select one authoritative store explicitly. Add migrations, least-privilege grants and operation-specific RLS together; recipient authorization evidence must use scoped identities, not a service role that bypasses RLS. No dual writes or implicit migration. SQLite remains the default; absent hosted credentials affect only hosted readiness.
+- **WhatsApp (optional):** Reuse the saved family summary for preview and authorized sandbox sends. Honor sandbox membership and the free-form window; outside it leave this summary unsent. Verify callback signatures and reconcile by Message SID without regressing state or resending. Provider delivery and recipient-confirmed receipt are distinct evidence; neither is doctor acknowledgement.
+
+[Plan 04b](plans/04b-live-follow-up.md) records official provider semantics, fixture acceptance and separate real-evidence gates. No live follow-up adapter, hosted schema, or message dispatch is verified at the foundation base.
 
 ## Verification and acceptance mapping
 
