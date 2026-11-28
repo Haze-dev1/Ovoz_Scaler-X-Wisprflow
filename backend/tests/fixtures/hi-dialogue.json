@@ -1,0 +1,120 @@
+{
+  "description": "Synthetic acceptance examples for plan 02b. Prompt references point to scripts/hi.json; replies illustrate observations, not an STT parser or API payload. Checkpoints describe observable behavior and expected saved read-back, not storage fields.",
+  "cases": [
+    {
+      "id": "seven-steps-morning",
+      "given": "First call at 09:00 Asia/Kolkata. Three opportunities are due: yellow before breakfast, pink after tea, white after breakfast. A second white dose is due after dinner.",
+      "turns": [
+        {"prompt": "identity.greeting", "reply": "हाँ, मैं कमला बोल रही हूँ।"},
+        {"prompt": "consent.request", "reply": "हाँ, रोज़ फ़ोन करिए और मेरे जवाब उन्हें बता दीजिए।"},
+        {"prompt": "due_dose.ask", "values": {"routine": "नाश्ते से पहले", "appearance": "पीली गोली"}, "reply": "हाँ, पीली गोली ली थी।"},
+        {"prompt": "due_dose.ask", "values": {"routine": "चाय के बाद", "appearance": "छोटी गुलाबी गोली"}, "reply": "हाँ, गुलाबी गोली ली थी।"},
+        {"prompt": "due_dose.ask", "values": {"routine": "नाश्ते के बाद", "appearance": "सफ़ेद लंबी गोली"}, "reply": "नहीं, सफ़ेद गोली नहीं ली।"},
+        {"prompt": "missed_reason.ask", "reply": "वह गोली ख़त्म हो गई।"},
+        {"prompt": "readings.glucose_measured", "reply": "आज नहीं नापी।"},
+        {"prompt": "readings.bp_measured", "reply": "हाँ, नापा था।"},
+        {"prompt": "readings.bp_value", "reply": "ऊपर एक सौ तीस, नीचे अस्सी।"},
+        {"prompt": "readings.bp_read_back", "values": {"systolic": "एक सौ तीस", "diastolic": "अस्सी"}, "reply": "हाँ, दोनों सही हैं।"},
+        {"prompt": "symptoms_mood.dizziness", "reply": "नहीं।"},
+        {"prompt": "symptoms_mood.chest_pain", "reply": "नहीं।"},
+        {"prompt": "symptoms_mood.breathlessness", "reply": "नहीं।"},
+        {"prompt": "symptoms_mood.swelling", "reply": "नहीं।"},
+        {"prompt": "symptoms_mood.mood", "reply": "मन ठीक था।"},
+        {"prompt": "close.thanks"}
+      ],
+      "expect": [
+        "Saved consent identifies script version 1. No health question before identity and consent.",
+        "Completed: exactly three due opportunities, two taken and one missed with ran_out; no dinner question, response or missed count.",
+        "Glucose is unmeasured, not zero or unclear. BP is confirmed as 130/80 mmHg. Symptoms and mood are self-reports."
+      ]
+    },
+    {
+      "id": "wrong-person",
+      "given": "This number has a scheduled check-in; the person answering is not Kamla.",
+      "turns": [
+        {"prompt": "identity.greeting", "reply": "नहीं, मैं कमला नहीं हूँ।"},
+        {"prompt": "identity.wrong_person"}
+      ],
+      "expect": ["Wrong-person incomplete outcome. No health details, recipient names, consent question or clinical observations disclosed or collected; the patient's consent is unchanged."]
+    },
+    {
+      "id": "first-call-refusal",
+      "given": "Kamla has not granted consent; an unsent retry exists.",
+      "turns": [
+        {"prompt": "identity.greeting", "reply": "हाँ, मैं कमला बोल रही हूँ।"},
+        {"prompt": "consent.request", "reply": "नहीं, मुझे ऐसे फ़ोन नहीं चाहिए।"},
+        {"prompt": "consent.declined"}
+      ],
+      "expect": ["Incomplete refusal preserves only the minimum consent/outcome evidence. No health questions or family summary; later attempts cannot start. Cancellation of existing unsent jobs is verified in #10."]
+    },
+    {
+      "id": "returning-opt-out",
+      "given": "Kamla has previously granted consent and has an unsent scheduled call and retry.",
+      "turns": [
+        {"prompt": "identity.greeting", "reply": "हाँ, मैं कमला बोल रही हूँ।"},
+        {"prompt": "due_dose.ask", "values": {"routine": "चाय के बाद", "appearance": "छोटी गुलाबी गोली"}, "reply": "अब मुझे ऐसे फ़ोन मत करिए।"},
+        {"prompt": "interruptions.opt_out"}
+      ],
+      "expect": ["Returning consent skips repeat consent, not identity. Durable withdrawal terminates questions immediately, is not a missed dose, and blocks later starts. No family health summary. Cancellation of existing unsent jobs is verified in #10."]
+    },
+    {
+      "id": "glucose-correction",
+      "given": "Identity and consent are established; glucose was measured, but measurement context is unknown.",
+      "turns": [
+        {"prompt": "readings.glucose_value", "reply": "एक सौ बीस।"},
+        {"prompt": "readings.glucose_read_back", "values": {"value": "एक सौ बीस"}, "reply": "नहीं, दो सौ दस।"},
+        {"prompt": "readings.glucose_read_back", "values": {"value": "दो सौ दस"}, "reply": "हाँ, दो सौ दस सही है।"}
+      ],
+      "expect": [
+        "Read the saved history back in order: candidate 120, read-back 120, correction to candidate 210, read-back 210, explicit confirmation of 210. Preserve correction provenance.",
+        "Between correction and explicit agreement neither 120 nor 210 is eligible for numeric rules. After agreement only 210 mg/dL is confirmed; do not infer fasting status."
+      ]
+    },
+    {
+      "id": "bp-fourteen",
+      "given": "Identity and consent are established; BP was measured.",
+      "turns": [
+        {"prompt": "readings.bp_value", "reply": "बीपी चौदह।"},
+        {"prompt": "readings.bp_fourteen", "reply": "दोनों नंबर याद नहीं हैं।"}
+      ],
+      "expect": ["Keep the original ambiguous observation. Ask for both components; do not expand 14 to 140, invent a lower number, or expose any confirmed BP to numeric rules. Missing confirmation is not unmeasured."]
+    },
+    {
+      "id": "three-recognition-failures",
+      "given": "Identity and consent are established; a due dose has no answer, and the next step has another valid question.",
+      "turns": [
+        {"prompt": "due_dose.ask", "values": {"routine": "चाय के बाद", "appearance": "छोटी गुलाबी गोली"}, "reply": null},
+        {"prompt": "due_dose.retry", "values": {"routine": "चाय के बाद", "appearance": "छोटी गुलाबी गोली"}, "reply": "[अस्पष्ट]"},
+        {"prompt": "due_dose.retry_yes_no", "values": {"routine": "चाय के बाद", "appearance": "छोटी गुलाबी गोली"}, "reply": null},
+        {"prompt": "interruptions.unclear"}
+      ],
+      "expect": ["Failures one and two clarify without saving a dose answer; after the third save unclear and request follow-up, then advance. No fourth try and no taken or missed inference. Silence at consent is not consent; silence at a symptom question is not a denial."]
+    },
+    {
+      "id": "disconnect-with-partial-data",
+      "given": "Returning, identified, consenting participant; one due dose is already recorded taken and one glucose candidate is pending.",
+      "turns": [
+        {"prompt": "readings.glucose_read_back", "values": {"value": "एक सौ बीस"}, "disconnect": true}
+      ],
+      "expect": ["Read back an incomplete disconnected outcome, saved taken dose and unconfirmed candidate. Do not emit routine closure or a normal summary; only remaining retry budget is eligible."]
+    },
+    {
+      "id": "medical-question",
+      "given": "Identity and consent are established during the missed-dose reason step.",
+      "turns": [
+        {"prompt": "missed_reason.ask", "reply": "गोली भूल गई। क्या अब दो ले लूँ?"},
+        {"prompt": "interruptions.medical_question"}
+      ],
+      "expect": ["Preserve the reported forgot reason and request human follow-up without answering the dosing question or recommending catch-up."]
+    },
+    {
+      "id": "red-during-confirmation",
+      "given": "Synthetic identified, consenting participant; glucose has not been confirmed.",
+      "turns": [
+        {"prompt": "readings.glucose_read_back", "values": {"value": "एक सौ बीस"}, "reply": "अभी मेरे सीने में दर्द हो रहा है।"},
+        {"prompt": "interruptions.red"}
+      ],
+      "expect": ["Interrupt routine questions immediately; keep the number unconfirmed, preserve the explicit symptom, and pass it to the shared red path before routine completion. Any recipient action is simulated."]
+    }
+  ]
+}

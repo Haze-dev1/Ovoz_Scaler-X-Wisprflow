@@ -4,7 +4,7 @@ Ovoz is a Hindi voice check-in assistant for older Indians with diabetes or high
 
 ## Current status
 
-The key-free foundation serves the Ovoz entry screen, synthetic patient profile, and service readiness. Scenario replay, care-team views, check-in records, and live integrations are not implemented.
+The key-free foundation serves the Ovoz entry screen, synthetic patient profile, and service readiness. The backend exposes persistent check-ins and synthetic Hindi dialogue. Dashboard scenario replay, recipient routing, and live integrations are not implemented.
 
 Start with [the docs index](docs/README.md), [product requirements](docs/product.md), [user flows](docs/Userflow.md), and [technical requirements](docs/TRD.md). The [implementation handoffs](docs/plans/README.md) map each issue to its prerequisites and verification steps.
 

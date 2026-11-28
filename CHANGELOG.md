@@ -6,9 +6,13 @@ Record meaningful repository and product changes under `Development` until a rel
 
 ### Added
 
-- Replaced the demo entry layout with the responsive care-team shell (#4/#5), preserving backend readiness and keyboard retry. Replay controls and record/follow-up sections are explicitly unconnected; browser cases and expected saved outcomes are documented for #11/#12. [PR #19](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/19)
+- Added the responsive care-team shell (#4/#5) and a read-only view of saved check-in history, structured records and Hindi transcript. Backend readiness and keyboard retry are preserved; recipient panels and replay remain unconnected. [PR #19](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/19)
+
+- Versioned SQLite check-in records and in-place foundation upgrade; validated, idempotent creation and event ingestion, ordered history, explicit uncertainty, and correction/confirmation provenance. [PR #25](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/25)
 
 - Key-free Ovoz entry screen, locked Next.js and FastAPI services, same-origin readiness and retry, and a persistent synthetic SQLite profile in production Docker Compose. [PR #20](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/20)
+
+- Shared synthetic Hindi dialogue with durable identity and consent gates, due-dose questions, explicit reading confirmation and correction, partial outcomes, and an in-transaction seam for routing. No live dispatch. [PR #22](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/22)
 
 - 17 published GitHub issues #2-#18 and a local backlog index with small implementation topics, acceptance criteria, plan references, and dependency links. [PR #1](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/1)
 
