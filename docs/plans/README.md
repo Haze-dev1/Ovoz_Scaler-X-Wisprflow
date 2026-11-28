@@ -14,4 +14,4 @@ Run in order. Each plan starts by inspecting what earlier plans actually deliver
 
 The key-free demo is mandatory. A working real call is the source spec's additional goal and depends on provider access. Missing keys must not prevent plans 1-3 or key-free verification in plan 5.
 
-Keep execution state in root TASKS.md when implementation starts. These plans record no completed implementation. Product decisions are in [product.md](../product.md), detailed paths in [Userflow.md](../Userflow.md), and unresolved assumptions in [source review](../references/README.md).
+Keep execution state in docs/tracker.md when implementation starts. These plans record no completed implementation. Product decisions are in [product.md](../product.md), detailed paths in [Userflow.md](../Userflow.md), and unresolved assumptions in [source review](../references/README.md).

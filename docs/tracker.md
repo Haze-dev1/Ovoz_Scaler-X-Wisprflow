@@ -1,0 +1,78 @@
+---
+project: Ovoz
+doc: tracker
+updated: 2026-11-28
+---
+# Implementation tracker
+
+This is the single progress record for Ovoz. Read it before implementation and update it after each meaningful change. Current phase: documentation prepared for review; application implementation has not started. [PR #1](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/1) targets `development` and remains unmerged.
+
+## Maintenance rules
+
+Use `pending`, `in_progress`, `blocked`, and `completed`. A completed item needs observable evidence. Update the milestone table and checklists as work proceeds; append dated activity entries without rewriting earlier entries. Each entry records the task, actual change, checks, limitations, and next action. Do not copy secrets, real contact details, or health records into evidence.
+
+Keep [the TRD](TRD.md) aligned with technical changes and add a concise entry under `Development` in [the changelog](../CHANGELOG.md). Refine existing changelog entries for the same work rather than duplicating them. There is no separate TASKS.md tracker.
+
+## Milestone status
+
+| ID | Scope | Status | Evidence / blocker | Next action |
+| --- | --- | --- | --- | --- |
+| D0 | Product, user flows, sources, five plans | completed | Files in PR #1; original docs passed 61-link validation and source-copy equality checks at `3cf2abe` | Keep aligned with accepted implementation decisions |
+| D1 | Single agent folder, TRD, changelog, tracker | completed | `.agents` only; TRD and maintenance records added; documentation checks recorded below | Review PR #1 |
+| M1 | [Key-free foundation](plans/01-key-free-foundation.md) | pending | No application, manifests, or Docker files exist | Implement no-key Compose startup and main screen |
+| M2 | [Records, dialogue, rules](plans/02-records-dialogue-rules.md) | pending | No schema, API, rule evaluator, or job loop implemented | Implement after M1; use TRD contracts |
+| M3 | [Dashboard scenarios](plans/03-dashboard-scenarios.md) | pending | No runnable dashboard or scenarios | Implement after M1/M2 |
+| M4 | [Live voice](plans/04-live-voice-integrations.md) | pending | No live integration; provider access/capabilities unverified | Verify provider documentation and authorized test access after M3 |
+| M5 | [Submission verification](plans/05-submission-verification.md) | pending | Runtime and original-code acceptance not yet met | Verify exact candidate after M1-M3; record M4 limits separately |
+
+## Completion checklists
+
+### M1: Key-free foundation
+
+- [ ] Locked frontend/backend dependencies and production Docker images.
+- [ ] Root Compose exposes the actual Ovoz main screen on port 3000.
+- [ ] No `.env`, credentials, hosted database, or live-model download required.
+- [ ] Browser reaches backend; synthetic state survives container restart.
+- [ ] `.env.example` and README reflect verified setup.
+
+### M2: Records, dialogue, rules
+
+- [ ] Validated records and API, consent/identity guards, confirmation and corrections.
+- [ ] Deterministic red/warning boundary matrix and immediate interruption.
+- [ ] Atomic event/actions, idempotency, partial outcomes, and due-dose counts.
+- [ ] Persistent retries, acknowledgement deadlines, job recovery, and opt-out cancellation.
+
+### M3: Dashboard scenarios
+
+- [ ] Normal, Ran out, and Chest pain + BP 190/110 use the shared backend flow.
+- [ ] Transcript, structured records, and all recipient panels use saved state.
+- [ ] ASHA completion, doctor acknowledgement/resolution, and timeout paths work.
+- [ ] Reload, duplicate clicks, errors, keyboard access, and narrow layout verified.
+- [ ] Initial scenario actions visible within one minute, with observed evidence.
+
+### M4: Optional live voice
+
+- [ ] Provider APIs, package/model versions, KYC, caller ID, and transport verified.
+- [ ] Authenticated live controls/callbacks and explicit authorized test recipients.
+- [ ] One actual seven-step Hindi call with confirmed fields persisted.
+- [ ] Handoff, acknowledgement, messaging, and hosted storage each verified or explicitly pending.
+- [ ] Key-free startup and synthetic scenarios still pass.
+
+### M5: Submission verification
+
+- [ ] Fresh-checkout Compose startup and main screen observed with no keys.
+- [ ] Scenario, boundary, retry, persistence, and deduplication checks pass.
+- [ ] Original application code and hackathon authorship evidence reviewed.
+- [ ] README/submission evidence match exact candidate SHA and limitations.
+- [ ] PR checks recorded; integration/release merges occur only when authorized.
+
+## Current limitations
+
+The repository is public and `main` is the default branch, as verified in the initial documentation run. `development` is the integration branch. The application and Docker setup are unimplemented, so hackathon startup and original-code requirements remain unmet. No live call, clinical validation, provider availability, or delivery outcome is verified. Do not treat documentation completion as app completion.
+
+## Activity log
+
+| Date | Task | Change and evidence | Limitations / next action |
+| --- | --- | --- | --- |
+| 2026-11-28 | D0 | Added product, user flows, five plans, source review, skill setup and branch workflow in commit `3cf2abe`; opened PR #1 into development. Validated 61 local links/anchors, six byte-identical source copies, both original skill paths, and staged whitespace. | Documentation only; no runtime tests or CI pass claimed. |
+| 2026-11-28 | D1 | Consolidated skills into `.agents`; added TRD, changelog and this tracker; updated plan maintenance contracts. Documentation validation passed for 110 local links/anchors, sole real skill folder, five tracker-aware plans, source equality and whitespace. | Application checks remain pending. Review PR #1, then start M1. |

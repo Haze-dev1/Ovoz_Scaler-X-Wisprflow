@@ -2,11 +2,11 @@
 
 ## Execution contract
 
-This is a complete implementation prompt structured using the Opus prompt skill. Read the linked product requirements, user flows, source-review assumptions, root README, and relevant local skills before editing. Inspect the current implementation first. Earlier plans describe required outcomes; reuse their working code and adjust suggested paths to the actual repository.
+This is a complete implementation prompt structured using the Opus prompt skill. Read the linked product requirements, user flows, source-review assumptions, [technical requirements](../TRD.md), root README, and relevant local skills before editing. Inspect the current implementation first. Earlier plans describe required outcomes; reuse their working code and adjust suggested paths to the actual repository.
 
 Continue through all steps that do not need user input. Stop only for an indispensable unresolved product decision, missing access that blocks live verification, destructive operations, or a change outside this repository. Missing provider access does not block independent demo work. Never contact a real person without explicit authorization for that recipient. Do not merge or promote branches without authorization.
 
-Keep a checklist for this plan in root `TASKS.md`, including completed items, evidence, blockers, and the next concrete action. Preserve other plans' state. After context compaction, resume from that file and the current diff. Do not revisit settled product choices unless new evidence contradicts them.
+Keep this plan's checklist and status in [the tracker](../tracker.md), including completed items, evidence, blockers, and the next concrete action. Preserve other plans' state. Update the root [changelog](../../CHANGELOG.md) under `Development` for every meaningful change, and keep the TRD aligned with implemented decisions. After context compaction, resume from that file and the current diff. Do not revisit settled product choices unless new evidence contradicts them.
 
 Use the smallest sufficient implementation. Prefer current dependencies, the Python standard library, and native browser controls. Add no speculative service layers or plugin framework. Pin real dependency versions after checking official documentation and runtime compatibility; do not treat identifiers in old source prompts as verified. Keep secrets out of source, browser bundles, logs, and evidence.
 
@@ -65,7 +65,7 @@ Use distinct event IDs per run and deterministic order. Fixtures submit the same
 - Let one red incident time out without acknowledgement and confirm Sunita then Rakesh actions. Acknowledge another before expiry and confirm unsent fallback actions are cancelled.
 - Check double clicks, backend errors, reconnect, task completion, and transcript containing HTML-like text. User content must render inertly.
 - Run production frontend build and one meaningful browser smoke test for each scenario and acknowledgement. Keep tests focused on visible outcomes rather than component internals.
-- Record screenshots or observed browser results plus exact commands in TASKS.md. Mark browser verification pending if no browser is available.
+- Record screenshots or observed browser results plus exact commands in docs/tracker.md. Mark browser verification pending if no browser is available.
 
 ## Finish line
 

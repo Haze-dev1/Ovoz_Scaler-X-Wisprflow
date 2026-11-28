@@ -2,11 +2,11 @@
 
 ## Execution contract
 
-This is a complete implementation prompt structured using the Opus prompt skill. Read the linked product requirements, user flows, source-review assumptions, root README, and relevant local skills before editing. Inspect the current implementation first. Earlier plans describe required outcomes; reuse their working code and adjust suggested paths to the actual repository.
+This is a complete implementation prompt structured using the Opus prompt skill. Read the linked product requirements, user flows, source-review assumptions, [technical requirements](../TRD.md), root README, and relevant local skills before editing. Inspect the current implementation first. Earlier plans describe required outcomes; reuse their working code and adjust suggested paths to the actual repository.
 
 Continue through all steps that do not need user input. Stop only for an indispensable unresolved product decision, missing access that blocks live verification, destructive operations, or a change outside this repository. Missing provider access does not block independent demo work. Never contact a real person without explicit authorization for that recipient. Do not merge or promote branches without authorization.
 
-Keep a checklist for this plan in root `TASKS.md`, including completed items, evidence, blockers, and the next concrete action. Preserve other plans' state. After context compaction, resume from that file and the current diff. Do not revisit settled product choices unless new evidence contradicts them.
+Keep this plan's checklist and status in [the tracker](../tracker.md), including completed items, evidence, blockers, and the next concrete action. Preserve other plans' state. Update the root [changelog](../../CHANGELOG.md) under `Development` for every meaningful change, and keep the TRD aligned with implemented decisions. After context compaction, resume from that file and the current diff. Do not revisit settled product choices unless new evidence contradicts them.
 
 Use the smallest sufficient implementation. Prefer current dependencies, the Python standard library, and native browser controls. Add no speculative service layers or plugin framework. Pin real dependency versions after checking official documentation and runtime compatibility; do not treat identifiers in old source prompts as verified. Keep secrets out of source, browser bundles, logs, and evidence.
 
@@ -75,4 +75,4 @@ Verify pending jobs and incident deadlines survive process restart using the sam
 
 ## Finish line
 
-Done means fixture events exercise the real dialogue, the API persists confirmed/unclear/partial outcomes, deterministic rules pass the boundary suite, and acknowledgement/retry work survives restart without duplicate actions. Save test commands and results in TASKS.md. Real speech, real messages, and provider availability remain outside this plan.
+Done means fixture events exercise the real dialogue, the API persists confirmed/unclear/partial outcomes, deterministic rules pass the boundary suite, and acknowledgement/retry work survives restart without duplicate actions. Save test commands and results in docs/tracker.md. Real speech, real messages, and provider availability remain outside this plan.

@@ -2,11 +2,11 @@
 
 ## Execution contract
 
-This is a complete implementation prompt structured using the Opus prompt skill. Read the linked product requirements, user flows, source-review assumptions, root README, and relevant local skills before editing. Inspect the current implementation first. Earlier plans describe required outcomes; reuse their working code and adjust suggested paths to the actual repository.
+This is a complete implementation prompt structured using the Opus prompt skill. Read the linked product requirements, user flows, source-review assumptions, [technical requirements](../TRD.md), root README, and relevant local skills before editing. Inspect the current implementation first. Earlier plans describe required outcomes; reuse their working code and adjust suggested paths to the actual repository.
 
 Continue through all steps that do not need user input. Stop only for an indispensable unresolved product decision, missing access that blocks live verification, destructive operations, or a change outside this repository. Missing provider access does not block independent demo work. Never contact a real person without explicit authorization for that recipient. Do not merge or promote branches without authorization.
 
-Keep a checklist for this plan in root `TASKS.md`, including completed items, evidence, blockers, and the next concrete action. Preserve other plans' state. After context compaction, resume from that file and the current diff. Do not revisit settled product choices unless new evidence contradicts them.
+Keep this plan's checklist and status in [the tracker](../tracker.md), including completed items, evidence, blockers, and the next concrete action. Preserve other plans' state. Update the root [changelog](../../CHANGELOG.md) under `Development` for every meaningful change, and keep the TRD aligned with implemented decisions. After context compaction, resume from that file and the current diff. Do not revisit settled product choices unless new evidence contradicts them.
 
 Use the smallest sufficient implementation. Prefer current dependencies, the Python standard library, and native browser controls. Add no speculative service layers or plugin framework. Pin real dependency versions after checking official documentation and runtime compatibility; do not treat identifiers in old source prompts as verified. Keep secrets out of source, browser bundles, logs, and evidence.
 
@@ -23,7 +23,7 @@ Build the first runnable Ovoz slice. A judge must clone the repository, run one 
 - `frontend/`: a small Next.js/TypeScript app, lockfile, production Dockerfile, main page, and backend API client.
 - `backend/`: FastAPI app, pinned dependency manifest, Dockerfile, health endpoint, configuration, and SQLite connection/schema initialization.
 - Root `docker-compose.yml`, `.env.example`, `.dockerignore` files, and README startup instructions.
-- Root `TASKS.md` records evidence. Add a small smoke-check script only if it makes the real startup contract repeatable.
+- `docs/tracker.md` records evidence. Add a small smoke-check script only if it makes the real startup contract repeatable.
 
 Keep local SQLite in a backend-only named volume. Next.js serves the visible app on container port 3000; FastAPI listens on its container interface. Route browser requests through a same-origin path or Next.js server endpoint so the browser never needs to resolve Docker's internal `backend` hostname. Decide the simplest arrangement and document it.
 

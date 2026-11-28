@@ -6,7 +6,7 @@ Ovoz is a Hindi voice check-in assistant for older Indians with diabetes or high
 
 This repository contains product documentation, user flows, implementation plans, and local agent skills. The application, Docker setup, and live integrations have not been implemented. It is not yet ready for hackathon execution.
 
-Start with [the docs index](docs/README.md), [product requirements](docs/product.md), and [user flows](docs/Userflow.md). The five [implementation plans](docs/plans/README.md) are ordered prompts for building and verifying the app.
+Start with [the docs index](docs/README.md), [product requirements](docs/product.md), [user flows](docs/Userflow.md), and [technical requirements](docs/TRD.md). The five [implementation plans](docs/plans/README.md) are ordered prompts for building and verifying the app.
 
 ## Development workflow
 
@@ -16,6 +16,12 @@ Start with [the docs index](docs/README.md), [product requirements](docs/product
 - Review the diff, run the checks appropriate to the change, commit intended files, push the task branch, and open a pull request with base `development`.
 - Merge accepted task PRs into `development` with a merge commit. Promote `development` to `main` through a separate PR when the user approves the release.
 - Never push task changes directly to `development` or `main`, force-push shared history, or merge a PR without authorization.
+
+## Documentation maintenance
+
+Use [docs/tracker.md](docs/tracker.md) as the single implementation status record. Read it before work and update the affected milestone, verification evidence, blockers, and next action after every meaningful change. Keep its activity log append-only. Use `pending`, `in_progress`, `blocked`, or `completed`; completion requires evidence.
+
+Maintain [CHANGELOG.md](CHANGELOG.md) under `Development` with concise changes and PR links. Update an existing entry when refining the same work. Keep [the TRD](docs/TRD.md), product requirements, and user flows consistent with implementation decisions. Reference source documents as historical inputs rather than editing them to match later choices.
 
 Use scoped conventional commits, such as `docs(infra): add product and implementation plans`. Keep secrets and generated output out of commits.
 

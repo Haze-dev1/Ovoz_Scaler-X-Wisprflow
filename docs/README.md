@@ -3,6 +3,9 @@
 | Document | Purpose |
 | --- | --- |
 | [Product](product.md) | Users, scope, requirements, safety boundaries, and completion criteria |
+| [Technical requirements](TRD.md) | Architecture, runtime, data, API, security, and verification contracts |
+| [Tracker](tracker.md) | Milestone status, evidence, blockers, and append-only activity log |
+| [Changelog](../CHANGELOG.md) | Curated changes linked to PRs |
 | [User flows](Userflow.md) | Patient, caregiver, ASHA, doctor, demo, and failure paths |
 | [Implementation plans](plans/README.md) | Five ordered, detailed execution prompts |
 | [Source review](references/README.md) | Reviewed inputs, conflicts, and assumptions |
