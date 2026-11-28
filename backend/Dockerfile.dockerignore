@@ -4,5 +4,9 @@
 !backend/record_models.py
 !backend/records.sql
 !backend/dialogue.py
+!backend/routing.py
+!backend/follow_up.py
+!backend/jobs.py
+!backend/records_v2.sql
 !backend/requirements.txt
 !scripts/hi.json

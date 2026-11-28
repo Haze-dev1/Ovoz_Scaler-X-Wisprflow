@@ -2,7 +2,6 @@
 
 import json
 import sqlite3
-from collections.abc import Callable
 from datetime import datetime
 from hashlib import sha256
 from pathlib import Path
@@ -26,7 +25,6 @@ ROUTINES = {'before breakfast': 'नाश्ते से पहले', 'after
 APPEARANCES = {'safed lambi goli': 'सफ़ेद लंबी गोली', 'choti gulabi goli': 'छोटी गुलाबी गोली',
                'peeli goli': 'पीली गोली'}
 SYMPTOM_STEPS = ('dizziness', 'chest_pain', 'breathlessness', 'swelling')
-OnEvents = Callable[[sqlite3.Connection, str, tuple[SavedEvent, ...]], bool | None]
 
 
 class Signal(Model):
@@ -245,6 +243,28 @@ class Exchange:
                       corrects=dose.source_event_id)
         self.next_dose()
 
+    def red_observation(self, observation: Observation, consent_state: str) -> None:
+        permitted = self.identified and consent_state == 'granted'
+        if observation.kind == 'red_symptom':
+            self.save('patient', 'symptom', symptom=observation.symptom, reported=True)
+            self.red(early=not permitted)
+        elif permitted and isinstance(observation, BloodPressure):
+            if observation.systolic is None or observation.diastolic is None:
+                raise HTTPException(422, 'Both BP components are required during interruption')
+            prior = next((r for r in self.detail.readings if r.kind == 'bp'), None)
+            self.save('patient', 'reading', corrects=prior.source_event_id if prior else None,
+                      kind='bp', state='candidate', unit='mmHg',
+                      systolic=observation.systolic, diastolic=observation.diastolic)
+            self.step = 'red_bp_confirm'
+            self.read_back('bp', systolic=observation.systolic, diastolic=observation.diastolic)
+        elif permitted and self.step == 'red_bp_confirm' and observation.kind in ('yes', 'no', 'unclear'):
+            if observation.kind == 'yes' and (self.turn.confidence is None or self.turn.confidence >= 0.8):
+                candidate = next(r for r in self.detail.readings if r.kind == 'bp')
+                self.save('patient', 'reading_confirmation', candidate_event_id=candidate.source_event_id)
+            self.red()
+        else:
+            raise HTTPException(409, 'Routine dialogue has ended')
+
     def answer(self, observation: Observation, consent_state: str) -> None:
         step, kind = self.step, observation.kind
         opted_out = consent_state in ('refused', 'withdrawn')
@@ -255,7 +275,9 @@ class Exchange:
             if not opted_out:
                 self.consent('refused' if first_call else 'withdrawn')
             self.end('refused', 'consent.declined' if first_call else 'interruptions.opt_out')
-        elif step in ('red', 'closed'):
+        elif step in ('red', 'red_bp_confirm') and not opted_out:
+            self.red_observation(observation, consent_state)
+        elif step == 'closed':
             raise HTTPException(409, 'Routine dialogue has ended')
         elif opted_out and step != 'identity':
             self.end('refused', 'interruptions.opt_out')
@@ -344,7 +366,7 @@ class Exchange:
 
 
 def handle_turn(db: sqlite3.Connection, check_in_id: str, turn: Turn, now: datetime,
-                *, on_events: OnEvents | None = None) -> TurnResult:
+                *, on_events: records.OnEvents | None = None) -> TurnResult:
     """Accept one turn in a caller-owned write transaction. The hook must not commit or dispatch."""
     detail = records.read_check_in(db, check_in_id)
     # #6 exposes demo records only. Do not reuse synthetic early-red behavior in live mode.
@@ -375,7 +397,7 @@ def handle_turn(db: sqlite3.Connection, check_in_id: str, turn: Turn, now: datet
 
     if attempt.ended_at is not None or detail.lifecycle == 'completed':
         raise HTTPException(409, 'Attempt or check-in already finished')
-    if detail.events and not managed:
+    if not managed and any(event.source != records.WORKER_SOURCE for event in detail.events):
         raise HTTPException(409, 'Check-in already has direct records events')
     if turn.after_turn_id != (previous.id if previous else None):
         raise HTTPException(409, 'Turn does not answer the latest prompt')
@@ -396,7 +418,7 @@ def handle_turn(db: sqlite3.Connection, check_in_id: str, turn: Turn, now: datet
 
     if on_events is not None:
         route_red = on_events(db, check_in_id, tuple(exchange.events))
-        if route_red and exchange.step not in ('red', 'closed'):
+        if route_red and exchange.step not in ('red', 'red_bp_confirm', 'closed'):
             exchange.red(early=early)
     for prompt in exchange.prompts:
         exchange.save('assistant', 'utterance', text=prompt)
