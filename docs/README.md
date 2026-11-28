@@ -8,7 +8,7 @@
 | [Tracker](tracker.md) | Milestone status, evidence, blockers, and append-only activity log |
 | [Changelog](../CHANGELOG.md) | Curated changes linked to PRs |
 | [User flows](Userflow.md) | Patient, caregiver, ASHA, doctor, demo, and failure paths |
-| [Implementation plans](plans/README.md) | Five ordered, detailed execution prompts |
+| [Implementation plans](plans/README.md) | Issue-scoped worker instructions for the shared backend and both demos |
 | [Source review](references/README.md) | Reviewed inputs, conflicts, and assumptions |
 
 Status on 2026-11-28: planning only. Every feature is unimplemented. The source files are preserved in [references](references/README.md); they provide context rather than proof of working integrations or clinical, legal, or market claims. Product and user-flow decisions in these docs govern the planned hackathon build where older notes disagree.

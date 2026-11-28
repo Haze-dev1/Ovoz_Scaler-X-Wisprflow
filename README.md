@@ -6,7 +6,7 @@ Ovoz is a Hindi voice check-in assistant for older Indians with diabetes or high
 
 This repository contains product documentation, user flows, implementation plans, and local agent skills. The application, Docker setup, and live integrations have not been implemented. It is not yet ready for hackathon execution.
 
-Start with [the docs index](docs/README.md), [product requirements](docs/product.md), [user flows](docs/Userflow.md), and [technical requirements](docs/TRD.md). The five [implementation plans](docs/plans/README.md) are ordered prompts for building and verifying the app.
+Start with [the docs index](docs/README.md), [product requirements](docs/product.md), [user flows](docs/Userflow.md), and [technical requirements](docs/TRD.md). The [implementation handoffs](docs/plans/README.md) map each issue to its prerequisites and verification steps.
 
 ## Development workflow
 

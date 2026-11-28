@@ -1,19 +1,22 @@
-# Implementation plans
+# Implementation handoffs
 
-These five files are complete execution prompts, structured using the Opus prompt skill: whole task, context, scope, sequence, stopping rules, durable progress, verification, and an observable finish line. They do not require a particular model or invoke one automatically.
+Give a worker one issue number and its plan. Start once the dependencies in the [issue index](../issues.md) are integrated. The numbers group related work. Design can start alongside the service skeleton, provider setup can start after Docker and storage, and clean-checkout verification can run while handset access is pending.
 
-Run in order. Each plan starts by inspecting what earlier plans actually delivered. All are pending as of 2026-11-28.
+| Assignment | Issues | Evidence to return |
+| --- | --- | --- |
+| [Service skeleton and Docker](01-key-free-foundation.md) | #2, #3 | Browser reaches FastAPI on a fresh no-key launch |
+| [Persistent records](02-records-dialogue-rules.md) | #6 | Replayed events survive restart exactly once |
+| [Hindi dialogue and confirmation](02b-dialogue.md) | #7, #8 | Saved answers match the confirmed conversation |
+| [Routing and deadlines](02c-routing-jobs.md) | #9, #10 | Correct recipient actions under duplicate events, restart and timeout |
+| [Dashboard and scenarios](03-dashboard-scenarios.md) | #4, #5, #11, #12 | Three scripted calls produce visible saved outcomes |
+| [Provider boundary and handset call](04-live-voice-integrations.md) | #13, #14 | One authorized seven-step Hindi call and its dashboard record |
+| [Live follow-up](04b-live-follow-up.md) | #15, #16, #17 | Independent proof for transfer, hosted storage and messaging |
+| [Clean-checkout verification](05-submission-verification.md) | #18 | Exact candidate runs on port 3000 without keys |
 
-| Plan | Outcome | Flow coverage | Depends on |
-| --- | --- | --- | --- |
-| [1. Key-free foundation](01-key-free-foundation.md) | One-command Docker startup and working Ovoz main screen | UF1 | None |
-| [2. Records, dialogue, rules](02-records-dialogue-rules.md) | Confirmed data, deterministic routing, durable jobs and acknowledgement | UF2, UF3, UF5, UF6 | 1 |
-| [3. Dashboard scenarios](03-dashboard-scenarios.md) | Complete synthetic judging experience and care-team actions | UF1, UF4, UF5 | 1, 2 |
-| [4. Live voice integrations](04-live-voice-integrations.md) | Authorized real Hindi call with individually verified live capabilities | UF2, UF3, UF5, UF7 | 1, 2, 3 |
-| [5. Submission verification](05-submission-verification.md) | Clean-checkout evidence, original-code review, and integration PR | UF1-UF7 | 1-3; records plan 4 limits |
+## Shared implementation instructions
 
-The key-free demo is mandatory. A working real call is the source spec's additional goal and depends on provider access. Missing keys must not prevent plans 1-3 or key-free verification in plan 5.
+Read [AGENTS.md](../../AGENTS.md), the [tracker](../tracker.md), the issue and its prerequisites. Use the [TRD](../TRD.md) for API and persistence contracts, [user flows](../Userflow.md) for transitions and [product requirements](../product.md) for the synthetic routing policy. Inspect merged code before choosing paths or dependencies. Follow the repository’s skill, PR and evidence requirements. Keep each PR to its assigned issue and update the tracker and changelog with checks actually run.
 
-Keep execution state in docs/tracker.md when implementation starts. These plans record no completed implementation. Product decisions are in [product.md](../product.md), detailed paths in [Userflow.md](../Userflow.md), and unresolved assumptions in [source review](../references/README.md).
+Build one backend. Scripted Hindi inputs and live speech enter the same dialogue, event storage and deterministic routing code. Both modes render saved records through the same dashboard. Only external I/O changes by mode. Keep the default checkout synthetic and keep live health data out of the public demo. Verify current provider documentation before pinning software or enabling a real call.
 
-Every plan requires Ponytail throughout, both Impeccable and UI/UX Pro Max for design work, and GrillMe for a blocked decision requiring user input. Follow the skill links and user-perspective requirements in each execution contract.
+Use GPT‑6.2 Sol at medium effort for bounded implementation. Use high effort for transactional retries, callback ordering, incident acknowledgement and cross-PR review, where individually correct changes can conflict. GPT‑6.1 Sol at medium effort is suitable for executing a fixed verification matrix. These are worker settings. The runtime conversation model is configured separately.

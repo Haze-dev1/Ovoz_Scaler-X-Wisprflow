@@ -22,9 +22,9 @@ Keep [the TRD](TRD.md) aligned with technical changes and add a concise entry un
 | D2 | Design skills and execution guidance | completed | Four skills installed; 139 local links/anchors and 135 copied files verified; UI/UX search smoke and launcher syntax passed | Review PR #1; apply design workflow during M1/M3 |
 | D3 | Agent workflow and small GitHub issues | completed | Full AGENTS.md workflow; 17 live issues #2-#18 verified; backlog indexed; 184 local links/anchors passed | Review planning PR #1, then start a dependency-ready issue |
 | M1 | [Key-free foundation](plans/01-key-free-foundation.md) | pending | No application, manifests, or Docker files exist | Implement no-key Compose startup and main screen |
-| M2 | [Records, dialogue, rules](plans/02-records-dialogue-rules.md) | pending | No schema, API, rule evaluator, or job loop implemented | Implement after M1; use TRD contracts |
-| M3 | [Dashboard scenarios](plans/03-dashboard-scenarios.md) | pending | No runnable dashboard or scenarios | Implement after M1/M2 |
-| M4 | [Live voice](plans/04-live-voice-integrations.md) | pending | No live integration; provider access/capabilities unverified | Verify provider documentation and authorized test access after M3 |
+| M2 | [Records, dialogue, rules](plans/02-records-dialogue-rules.md) | pending | No schema, API, rule evaluator, or job loop implemented | Start #6 after #2; follow issue dependencies |
+| M3 | [Dashboard scenarios](plans/03-dashboard-scenarios.md) | pending | No runnable dashboard or scenarios | Start design #4 after planning integration |
+| M4 | [Live voice](plans/04-live-voice-integrations.md) | pending | No live integration; provider access/capabilities unverified | Verify provider documentation and authorized test access when #3 and #6 land |
 | M5 | [Submission verification](plans/05-submission-verification.md) | pending | Runtime and original-code acceptance not yet met | Verify exact candidate after M1-M3; record M4 limits separately |
 
 ## GitHub work items
@@ -58,7 +58,7 @@ Use [the issue backlog](issues.md) for small topic tickets and dependency order.
 - [ ] Reload, duplicate clicks, errors, keyboard access, and narrow layout verified.
 - [ ] Initial scenario actions visible within one minute, with observed evidence.
 
-### M4: Optional live voice
+### M4: Live handset demo and optional integrations
 
 - [ ] Provider APIs, package/model versions, KYC, caller ID, and transport verified.
 - [ ] Authenticated live controls/callbacks and explicit authorized test recipients.
@@ -86,3 +86,4 @@ The repository is public and `main` is the default branch, as verified in the in
 | 2026-11-28 | D1 | Consolidated skills into `.agents`; added TRD, changelog and this tracker; updated plan maintenance contracts. Documentation validation passed for 110 local links/anchors, sole real skill folder, five tracker-aware plans, source equality and whitespace. | Application checks remain pending. Review PR #1, then start M1. |
 | 2026-11-28 | D2 | Copied complete Impeccable and UI/UX Pro Max packages; updated all five plans for always-on Ponytail, both design skills on UI work, user-first layouts, purposeful modern libraries, and GrillMe for blocked decisions. Validated 139 local links/anchors, 135 package files against sources with documented path and whitespace adaptations, UI/UX local search JSON output, launcher shell syntax, and whitespace. | Impeccable engine execution and visual review were not run; no UI exists yet. App implementation remains pending. |
 | 2026-11-28 | D3 | Expanded AGENTS.md with GitHub and maintenance operations; published and indexed 17 small issues #2-#18 with acceptance criteria and dependencies. Verified live titles/open state/body sections/dependency references, 184 local links/anchors, five issue-aware plans, and whitespace. | Implementation is still pending; no merge, release, runtime test, or real contact was performed. |
+| 2026-11-28 | D4 | Split shared-backend and live work into issue-scoped handoffs. Aligned dependencies, acceptance checks and both demo paths. | Documentation only. Integrate planning, then begin #2 and #4. |

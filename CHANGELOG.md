@@ -10,7 +10,7 @@ Record meaningful repository and product changes under `Development` until a rel
 
 - Complete Impeccable and UI/UX Pro Max skill packages with their references, scripts, and local data. [PR #1](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/1)
 
-- Product requirements, patient and care-team user flows, five detailed implementation plans, and reviewed copies of the six source documents. [PR #1](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/1)
+- Product requirements, patient and care-team user flows, issue-scoped implementation handoffs for the shared backend, key-free scenarios and live handset demo, and reviewed copies of the six source documents. [PR #1](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/1)
 - Technical requirements covering architecture, no-key Docker startup, records, API contracts, dialogue, deterministic escalation, provider boundaries, and verification. [PR #1](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/1)
 - An implementation tracker with milestone status, completion evidence, blockers, and an append-only activity log. [PR #1](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/1)
 

@@ -130,7 +130,7 @@ Follow [UF2](Userflow.md#uf2-patient-check-in) and [UF3](Userflow.md#uf3-confirm
 
 A conversation model may propose schema-validated candidates. It cannot select severity, infer consent, fabricate a dose response, or downgrade an existing incident. Red symptoms interrupt every step, including greeting or dose collection. A medical question records a human follow-up request without prescribing advice.
 
-Use a pure deterministic evaluator implementing [the product routing contract](product.md#routing-contract-for-synthetic-tests). Return severity plus all triggering reasons. Red outranks warning; confirmed numbers and explicit reported symptoms remain distinct inputs. Threshold values are synthetic prototype policy pending clinical review, not medical guidance. Unit and boundary tests must cover plan 2's full matrix.
+Use a pure deterministic evaluator implementing [the product routing contract](product.md#routing-contract-for-synthetic-tests). Return severity plus all triggering reasons. Red outranks warning; confirmed numbers and explicit reported symptoms remain distinct inputs. Threshold values are synthetic prototype policy pending clinical review, not medical guidance. Unit and boundary tests must cover the [routing boundary matrix](plans/02c-routing-jobs.md).
 
 ## Scheduling and acknowledgement
 
@@ -161,10 +161,10 @@ Optional Supabase setup includes migrations and operation-specific RLS policies 
 | Requirement | Required evidence | Plan |
 | --- | --- | --- |
 | P1, UF1 | Fresh checkout, no `.env` or keys, Compose build, actual main screen on 3000 | [1](plans/01-key-free-foundation.md), [5](plans/05-submission-verification.md) |
-| P2/P3, UF2/UF3 | Confirmation, corrections, uncertainty, consent, due-dose counting, partial outcomes | [2](plans/02-records-dialogue-rules.md) |
-| P4, UF4/UF5 | Immediate incident, correct task/recipient, deduplication, timeout/acknowledgement race | [2](plans/02-records-dialogue-rules.md), [3](plans/03-dashboard-scenarios.md) |
+| P2/P3, UF2/UF3 | Confirmation, corrections, uncertainty, consent, due-dose counting, partial outcomes | [records](plans/02-records-dialogue-rules.md), [dialogue](plans/02b-dialogue.md) |
+| P4, UF4/UF5 | Immediate incident, correct task/recipient, deduplication, timeout/acknowledgement race | [routing and jobs](plans/02c-routing-jobs.md), [3](plans/03-dashboard-scenarios.md) |
 | P5, UF1/UF4 | Three browser scenarios, saved records, visible status and initial actions within one minute | [3](plans/03-dashboard-scenarios.md) |
-| P6, UF6 | Local-date uniqueness, bounded retries, opt-out cancellation, restart recovery | [2](plans/02-records-dialogue-rules.md) |
+| P6, UF6 | Local-date uniqueness, bounded retries, opt-out cancellation, restart recovery | [routing and jobs](plans/02c-routing-jobs.md) |
 | P7, UF7 | Authorized handset call and separate evidence for audio, handoff, acknowledgement, storage, messaging | [4](plans/04-live-voice-integrations.md) |
 | Submission | Public repo/default main, exact candidate SHA, original-code evidence, checks and limitations | [5](plans/05-submission-verification.md) |
 
