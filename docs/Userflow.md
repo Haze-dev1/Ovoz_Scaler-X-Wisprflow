@@ -73,7 +73,7 @@ Plan 1 implements steps 1–2 and the backend retry state. The scenario and hist
 
 ## UF5: Red-flag interruption and handoff
 
-**Entry point:** A reported red symptom at any step or a confirmed reading matching a red rule in [product](product.md#routing-contract-for-synthetic-tests).
+**Entry point:** A reported red symptom at any synthetic step or a confirmed reading matching a red rule in [product](product.md#routing-contract-for-synthetic-tests). In live mode, red routing starts only after identity is verified and consent is granted; earlier live reports do not route pending the policy decision.
 
 1. Interrupt routine questions immediately. Persist one incident and emit a doctor action before the call ends.
 2. Explain simply that Ovoz is contacting the doctor. The old prompt includes an emergency-number line; verify the approved wording and locality before live use. The no-key demo can show a clearly scripted handoff without providing individualized medical advice.

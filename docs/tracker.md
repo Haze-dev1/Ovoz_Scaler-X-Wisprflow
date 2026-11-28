@@ -5,7 +5,7 @@ updated: 2026-11-28
 ---
 # Implementation tracker
 
-This is the single progress record for Ovoz. Planning [PR #1](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/1) was merged into `development`. The key-free foundation is verified locally and open for review in [PR #20](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/20).
+This is the single progress record for Ovoz. Planning [PR #1](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/1) was merged into `development`. The key-free foundation is verified locally and [PR #20](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/20) is merged into `development` at `7e7a07e`.
 
 ## Maintenance rules
 
@@ -24,7 +24,7 @@ Keep [the TRD](TRD.md) aligned with technical changes and add a concise entry un
 | M1 | [Key-free foundation](plans/01-key-free-foundation.md) | completed | [PR #20](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/20): clean no-key production build, Chromium-to-FastAPI HTTP 200, SQLite restart, backend outage and recovery verified | Coordinator reviews and integrates #2 and #3 |
 | M2 | [Records, dialogue, rules](plans/02-records-dialogue-rules.md) | pending | No schema, API, rule evaluator, or job loop implemented | Start #6 after #2; follow issue dependencies |
 | M3 | [Dashboard scenarios](plans/03-dashboard-scenarios.md) | pending | No runnable dashboard or scenarios | Start design #4 after planning integration |
-| M4 | [Live voice](plans/04-live-voice-integrations.md) | pending | No live integration; provider access/capabilities unverified | Verify provider documentation and authorized test access when #3 and #6 land |
+| M4 | [Live voice](plans/04-live-voice-integrations.md) | in_progress | Public contracts and three offline SDK/media checks verified for #13/#14; runtime, account access, authorization and handset evidence unverified | Wait for #6 to wire #13, #8/#9 to wire #14, and #11 plus an authorized handset record for final dashboard evidence |
 | M5 | [Submission verification](plans/05-submission-verification.md) | pending | Runtime and original-code acceptance not yet met | Verify exact candidate after M1-M3; record M4 limits separately |
 
 ## GitHub work items
@@ -60,7 +60,8 @@ Use [the issue backlog](issues.md) for small topic tickets and dependency order.
 
 ### M4: Live handset demo and optional integrations
 
-- [ ] Provider APIs, package/model versions, KYC, caller ID, and transport verified.
+- [x] Public provider contracts, package/model candidates, offline SDK/media fixtures, and KYC/caller-ID requirements documented.
+- [ ] Provider account/model access, actual public callbacks/media and handset caller ID verified.
 - [ ] Authenticated live controls/callbacks and explicit authorized test recipients.
 - [ ] One actual seven-step Hindi call with confirmed fields persisted.
 - [ ] Handoff, acknowledgement, messaging, and hosted storage each verified or explicitly pending.
@@ -76,7 +77,7 @@ Use [the issue backlog](issues.md) for small topic tickets and dependency order.
 
 ## Current limitations
 
-The foundation has no check-in scenarios, durable check-in records, or live integrations. Hackathon submission and original-code requirements remain unmet. No live call, clinical validation, provider availability, or delivery outcome is verified.
+The foundation has no check-in scenarios, durable check-in records, or live integrations. Hackathon submission and original-code requirements remain unmet. No live call, runtime provider availability, clinical validation, or delivery outcome is verified. Pre-identity and pre-consent live red routing stays disabled pending policy.
 
 ## Activity log
 
@@ -88,3 +89,4 @@ The foundation has no check-in scenarios, durable check-in records, or live inte
 | 2026-11-28 | D3 | Expanded AGENTS.md with GitHub and maintenance operations; published and indexed 17 small issues #2-#18 with acceptance criteria and dependencies. Verified live titles/open state/body sections/dependency references, 184 local links/anchors, five issue-aware plans, and whitespace. | Implementation is still pending; no merge, release, runtime test, or real contact was performed. |
 | 2026-11-28 | D4 | Split shared-backend and live work into issue-scoped handoffs. Aligned dependencies, acceptance checks and both demo paths. | Documentation only. Integrate planning, then begin #2 and #4. |
 | 2026-11-28 | M1 | [PR #20](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/20) implements #2 and #3. On clean `ad321fe` with no `.env` or provider variables, `docker compose config` and `docker compose up --build -d` passed with a fresh volume; Next.js compiled and passed TypeScript. Chromium at 1440×900 and 375×812 showed the Ovoz demo, `key not set`, and Kamla's synthetic profile; all three `/api` requests returned 200 and appeared in FastAPI logs. SQLite had one `kamla-devi` row and the same file inode before and after `docker compose restart`. With backend stopped, `/` stayed 200, `/api/health` returned 503 and keyboard retry recovered after backend start. Normal `docker compose down` retained the scratch volume. | Immediate probes during startup/restart returned a transient reset or 503 before readiness. Browser screenshot tooling timed out; Chromium CLI captures were reviewed instead. No live functionality verified. Coordinator owns review, merge, and issue closure. |
+| 2026-11-28 | M4 / #13, #14 | Verified official Plivo, Sarvam, Pipecat and model docs and added three sanitized offline checks. Scratch Python 3.13.18 install constrained to foundation versions passed `pip check` and `python -m unittest discover -s /fixtures -p live_provider_contract.py -v` with `--network none`. Using the hashed lock directly as scratch constraints failed due to missing hashes for added packages; package-only constraints worked. Adding Pipecat Flows 1.4.0 to Pipecat 1.17.0 failed with `ResolutionImpossible`. `docker compose config -q` and isolated no-env `docker compose up --build -d` passed; `/` and all three foundation API paths returned HTTP 200 with live `key not set`. Scratch volume removed. | HTTP smoke only, no browser/scenarios or live dependencies in Compose. No account/handset access or recipient authorization; no calls/messages or dashboard record observed. Wait for #6, #8/#9 and #11 as scoped in [Plan 4](plans/04-live-voice-integrations.md). |

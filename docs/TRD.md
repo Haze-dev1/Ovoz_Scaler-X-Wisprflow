@@ -130,13 +130,13 @@ The foundation implements `GET /api/health` (ready only when SQLite can read the
 
 Repeated matching idempotency keys return the original result. Reusing a key with incompatible payload returns 409. Missing records return 404; invalid payloads return 422 or the framework's documented validation response. Authentication and authorization failures use 401/403 as appropriate. Provider failures return a safe error code/message and request ID, with no stack trace or credential value. A failed provider action remains persisted for inspection.
 
-Live media endpoints and callback payloads must follow verified provider documentation; this document does not invent a media wire protocol. Server-side scheduled events use the same validated application handlers without making artificial HTTP calls to themselves.
+The [researched Plan 4 provider contract](plans/04-live-voice-integrations.md#plivo-contract) selects bidirectional Plivo WSS, 8 kHz G.711 μ-law, V3 HTTP and upgrade verification, separate nonce and durable event handling, and reconciliation before redial. These are staged decisions, not enabled endpoints. Server-side scheduled events use the same validated application handlers without making artificial HTTP calls to themselves.
 
 ## Dialogue and rule execution
 
 Follow [UF2](Userflow.md#uf2-patient-check-in) and [UF3](Userflow.md#uf3-confirmation-and-unclear-answers). Verify identity before health questions, persist first-call consent, and honour withdrawal. Spoken text stays in versioned Hindi assets. Recognition failures use shorter repeats, then explicit unclear data after three failures. Confidence is optional and never replaces number read-back.
 
-A conversation model may propose schema-validated candidates. It cannot select severity, infer consent, fabricate a dose response, or downgrade an existing incident. Red symptoms interrupt every step, including greeting or dose collection. A medical question records a human follow-up request without prescribing advice.
+A conversation model may propose schema-validated candidates. It cannot select severity, infer consent, fabricate a dose response, or downgrade an existing incident. Red symptoms interrupt synthetic steps, including greeting or dose collection. Before identity and consent, live red routing remains disabled pending the privacy and emergency-response decision. After both gates, a reported red symptom interrupts any live step. A medical question records a human follow-up request without prescribing advice.
 
 Use a pure deterministic evaluator implementing [the product routing contract](product.md#routing-contract-for-synthetic-tests). Return severity plus all triggering reasons. Red outranks warning; confirmed numbers and explicit reported symptoms remain distinct inputs. Threshold values are synthetic prototype policy pending clinical review, not medical guidance. Unit and boundary tests must cover the [routing boundary matrix](plans/02c-routing-jobs.md).
 
@@ -180,7 +180,7 @@ No benchmark result is claimed yet. Target synthetic event-to-visible-action lat
 
 ## Open implementation decisions
 
-Real provider APIs/model availability, caller ID/KYC, live transport settings, approved spoken emergency wording, operator authentication, and real-data retention remain unverified or pending. Track evidence and blockers in [the tracker](tracker.md). Missing provider access may block live-call verification but must not block the key-free build.
+[Plan 4](plans/04-live-voice-integrations.md#speech-and-package-selection) records publicly documented provider contracts and offline-compatible candidate packages. Account eligibility, authenticated API/model access, public ingress and handset caller ID remain unverified. Use Pipecat core with the shared Ovoz dialogue, not the incompatible Pipecat Flows release. Operator authentication, pre-identity/pre-consent live red policy, live emergency wording and real-data retention are pending. Track evidence and blockers in [the tracker](tracker.md). Missing provider access must not block the key-free build.
 
 ## Maintenance
 
