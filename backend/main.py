@@ -1,75 +1,171 @@
+import asyncio
+import logging
 import os
 import sqlite3
-from contextlib import asynccontextmanager, closing
+from contextlib import asynccontextmanager
+from datetime import datetime, time, timezone
+from functools import partial
 from pathlib import Path
+from typing import Annotated
+from zoneinfo import ZoneInfo
 
-from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
+from fastapi import FastAPI, Header, HTTPException, Query
+from fastapi.responses import JSONResponse
 
-DATABASE_PATH = Path(os.environ.get("DATABASE_PATH", ".data/ovoz.sqlite3"))
-DEMO_PATIENT = ("kamla-devi", "Kamla Devi", 67, "Sitapur, Uttar Pradesh", "Asia/Kolkata")
+import dialogue
+import follow_up
+import jobs
+import live_boundary
+import records
+from record_models import (
+    AppendEvent, CheckInDetail, CheckInSummary, CreateCheckIn, CreatedCheckIn,
+    CompleteTask, DialogueCheckpoint, FollowUp, FollowUpTask, Incident, Key, Mode, Patient, RecordID,
+    ResolveIncident, SavedEvent,
+)
 
-
-class DemoPatient(BaseModel):
-    id: str
-    name: str
-    age: int
-    location: str
-    timezone: str
-
-
-def seed_database() -> None:
-    DATABASE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with closing(sqlite3.connect(DATABASE_PATH)) as db, db:
-        db.execute("""
-            CREATE TABLE IF NOT EXISTS demo_patients (
-                id TEXT PRIMARY KEY NOT NULL,
-                name TEXT NOT NULL,
-                age INTEGER NOT NULL,
-                location TEXT NOT NULL,
-                timezone TEXT NOT NULL
-            )
-            """)
-        db.execute(
-            "INSERT INTO demo_patients VALUES (?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING",
-            DEMO_PATIENT,
-        )
+DATABASE_PATH = Path(os.environ.get('DATABASE_PATH', '.data/ovoz.sqlite3'))
+NOT_FOUND = {404: {'description': 'Record not found'}}
+CONFLICT = {409: {'description': 'Incompatible key reuse or conflicting record'}}
+LOG = logging.getLogger(__name__)
 
 
-def read_patient(patient_id: str) -> DemoPatient | None:
-    try:
-        with closing(sqlite3.connect(f"{DATABASE_PATH.resolve().as_uri()}?mode=ro", uri=True)) as db:
-            db.row_factory = sqlite3.Row
-            row = db.execute("SELECT * FROM demo_patients WHERE id = ?", (patient_id,)).fetchone()
-    except sqlite3.Error as exc:
-        raise HTTPException(503, "Demo storage unavailable") from exc
-    return DemoPatient(**dict(row)) if row is not None else None
+def utc_now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+async def run_worker(worker: jobs.Worker, stop: asyncio.Event) -> None:
+    while not stop.is_set():
+        try:
+            await asyncio.to_thread(worker.tick)
+        except (sqlite3.Error, HTTPException):
+            LOG.exception('Synthetic job tick failed')
+        try:
+            await asyncio.wait_for(stop.wait(), timeout=1)
+        except TimeoutError:
+            pass
+
+
+def routing_hook() -> records.OnEvents:
+    return partial(jobs.on_events, accelerated=os.environ.get('OVOZ_DEMO_ACK_ACCELERATED') == '1')
 
 
 @asynccontextmanager
-async def lifespan(_: FastAPI):
-    seed_database()
-    yield
+async def lifespan(app: FastAPI):
+    records.initialize(DATABASE_PATH)
+    async with live_boundary.lifespan(app, DATABASE_PATH):
+        stop = asyncio.Event()
+        task = None
+        if os.environ.get('OVOZ_DEMO_WORKER', '1') == '1':
+            task = asyncio.create_task(run_worker(jobs.Worker(DATABASE_PATH, utc_now), stop))
+        try:
+            yield
+        finally:
+            if task is not None:
+                stop.set()
+                await task
 
 
-app = FastAPI(title="Ovoz", lifespan=lifespan)
+app = FastAPI(title='Ovoz', lifespan=lifespan)
+app.include_router(live_boundary.router)
 
 
-@app.get("/api/health")
+@app.exception_handler(sqlite3.OperationalError)
+async def storage_unavailable(_, __):
+    return JSONResponse(status_code=503, content={'detail': 'Demo storage unavailable'})
+
+
+@app.get('/api/health')
 def health():
-    if read_patient(DEMO_PATIENT[0]) is None:
-        raise HTTPException(503, "Demo seed unavailable")
-    return {"status": "ready", "mode": "demo", "storage": "sqlite"}
+    with records.connection(DATABASE_PATH) as db:
+        if not records.ready(db):
+            raise HTTPException(503, 'Demo storage not ready')
+    return {'status': 'ready', 'mode': 'demo', 'storage': 'sqlite'}
 
 
-@app.get("/api/capabilities")
+@app.get('/api/capabilities')
 def capabilities():
-    return {"mode": "demo", "live": {"available": False, "reason": "key not set"}}
+    return {'mode': 'demo', 'live': {'available': False, 'reason': app.state.live_reason}}
 
 
-@app.get("/api/patients/{patient_id}")
-def patient(patient_id: str) -> DemoPatient:
-    result = read_patient(patient_id)
-    if result is None:
-        raise HTTPException(404, "Demo patient not found")
-    return result
+@app.get('/api/patients/{patient_id}', responses=NOT_FOUND)
+def patient(patient_id: Key) -> Patient:
+    with records.connection(DATABASE_PATH) as db:
+        return records.read_patient(db, patient_id)
+
+
+@app.post('/api/check-ins', status_code=201,
+          responses=NOT_FOUND | CONFLICT | {403: {'description': 'Live records are disabled'}})
+def create_check_in(request: CreateCheckIn, idempotency_key: Annotated[Key, Header()]) -> CreatedCheckIn:
+    if idempotency_key.startswith(jobs.SCHEDULE_PREFIX):
+        raise HTTPException(422, 'Idempotency key is reserved for scheduled work')
+    now = utc_now()
+    with records.connection(DATABASE_PATH, write=True) as db:
+        # Replays represent the morning routine even when launched before breakfast or after dinner.
+        morning = (datetime.combine(request.local_date, time(9), tzinfo=ZoneInfo('Asia/Kolkata'))
+                   if request.origin == 'scenario' else None)
+        call = records.create_check_in(db, idempotency_key, request, now, scheduled_for=morning)
+        if request.origin == 'scheduled':
+            jobs.register_scheduled(db, call, now)
+        return call
+
+
+@app.get('/api/check-ins')
+def list_check_ins(
+    patient_id: Key | None = None, mode: Mode | None = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 25,
+    offset: Annotated[int, Query(ge=0, le=2**63 - 1)] = 0,
+) -> list[CheckInSummary]:
+    with records.connection(DATABASE_PATH) as db:
+        return records.list_check_ins(db, patient_id, mode, limit, offset)
+
+
+@app.get('/api/check-ins/{check_in_id}', responses=NOT_FOUND)
+def read_check_in(check_in_id: RecordID) -> CheckInDetail:
+    with records.connection(DATABASE_PATH) as db:
+        return records.read_check_in(db, check_in_id)
+
+
+@app.post('/api/check-ins/{check_in_id}/events', status_code=201, responses=NOT_FOUND | CONFLICT)
+def append_event(check_in_id: RecordID, request: AppendEvent) -> SavedEvent:
+    with records.connection(DATABASE_PATH, write=True) as db:
+        if request.source in (dialogue.SOURCE, records.WORKER_SOURCE) or isinstance(request.payload, (DialogueCheckpoint, FollowUp)):
+            raise HTTPException(422, 'Source or payload is reserved for internal events')
+        if dialogue.is_managed(db, check_in_id):
+            raise HTTPException(409, 'Use the dialogue route for this check-in')
+        return records.append_event(db, check_in_id, request, utc_now(), on_events=routing_hook())
+
+
+@app.post('/api/check-ins/{check_in_id}/dialogue', status_code=201, responses=NOT_FOUND | CONFLICT)
+def dialogue_turn(check_in_id: RecordID, request: dialogue.Turn) -> dialogue.TurnResult:
+    with records.connection(DATABASE_PATH, write=True) as db:
+        return dialogue.handle_turn(db, check_in_id, request, utc_now(), on_events=routing_hook())
+
+
+@app.get('/api/tasks')
+def list_tasks() -> list[FollowUpTask]:
+    with records.connection(DATABASE_PATH) as db:
+        return follow_up.tasks(db)
+
+
+@app.post('/api/tasks/{task_id}/complete', responses=NOT_FOUND | CONFLICT)
+def complete_task(task_id: RecordID, request: CompleteTask) -> FollowUpTask:
+    with records.connection(DATABASE_PATH, write=True) as db:
+        return follow_up.complete_task(db, task_id, request.note, utc_now())
+
+
+@app.get('/api/incidents')
+def list_incidents() -> list[Incident]:
+    with records.connection(DATABASE_PATH) as db:
+        return follow_up.visible_incidents(db)
+
+
+@app.post('/api/incidents/{incident_id}/acknowledge', responses=NOT_FOUND)
+def acknowledge_incident(incident_id: RecordID) -> Incident:
+    with records.connection(DATABASE_PATH, write=True) as db:
+        return follow_up.acknowledge(db, incident_id, utc_now())
+
+
+@app.post('/api/incidents/{incident_id}/resolve', responses=NOT_FOUND | CONFLICT)
+def resolve_incident(incident_id: RecordID, _: ResolveIncident) -> Incident:
+    with records.connection(DATABASE_PATH, write=True) as db:
+        return follow_up.resolve(db, incident_id, utc_now())

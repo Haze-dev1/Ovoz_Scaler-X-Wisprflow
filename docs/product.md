@@ -75,7 +75,7 @@ Use [the source review's assumptions](references/README.md#resolved-differences-
 | Red | Reported chest pain, breathlessness, fainting, or stroke signs; confirmed BP systolic >=180 OR diastolic >=120; confirmed glucose <70 or >400 mg/dL | Open one incident immediately, attempt doctor handoff, track acknowledgement |
 | Warning | Any missed dose, side effect, unclear required answer, two consecutive local dates with no confirmed reading; confirmed BP systolic 160-179 OR diastolic 100-119; glucose 250-400 mg/dL, when no red rule matches | Create or update ASHA follow-up task and include accurate family summary |
 | Normal | Complete check-in with no matching red/warning rule | Family summary; no ASHA warning or doctor incident |
-| Incomplete | Wrong person, unanswered, busy, refused, disconnected, or unfinished | Preserve actual outcome; retries or opt-out follow UF6; never label reassuringly normal |
+| Incomplete | Wrong person, unanswered, busy, refused, disconnected, or unfinished | Preserve actual outcome; retries or opt-out follow UF6. Keep any existing red incident in UF5 instead of scheduling routine callbacks; never label an incomplete check-in reassuringly normal |
 
 Red outranks warning. Red detection runs during the call; post-call extraction cannot delay it. An unconfirmed number stays unconfirmed and prompts clarification. A report of a red-flag symptom still interrupts immediately even if readings are unavailable. The language model does not select severity or invent missing fields.
 
@@ -83,7 +83,7 @@ Use durable event IDs and unique actions so retries, repeated clicks, or duplica
 
 ## Delivery and technical direction
 
-Use Next.js for the dashboard and FastAPI/Python for records, deterministic dialogue state, rules, and scheduling. Run local SQLite in demo mode with a named Docker volume. Add optional Supabase persistence/realtime and Pipecat live audio only after the complete local path works. The proposed live chain is Plivo, Sarvam STT/TTS, Pipecat Flows, and a configurable dialogue model. Pin versions verified at implementation time; old source model names are unverified.
+Use Next.js for the dashboard and FastAPI/Python for records, deterministic dialogue state, rules, and scheduling. Run local SQLite in demo mode with a named Docker volume. Add optional Supabase persistence/realtime and Pipecat live audio only after the complete local path works. The proposed live chain is Plivo, Sarvam STT/TTS, Pipecat core with Ovoz's shared dialogue, and a configurable conversation model. See [Plan 4](plans/04-live-voice-integrations.md#speech-and-package-selection) for the offline-checked candidates; account access is not verified.
 
 Default to synthetic contacts and simulated messages. Missing live credentials show `key not set` without blocking startup. Secrets remain server-side. Live calls and WhatsApp messages require explicit authorization for the actual recipients. Live webhooks need provider authentication, event deduplication, and validated payloads. Store no raw recordings by default, and avoid real health data in the public demo.
 

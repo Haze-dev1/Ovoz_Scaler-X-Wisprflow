@@ -4,7 +4,7 @@ Ovoz is a Hindi voice check-in assistant for older Indians with diabetes or high
 
 ## Current status
 
-The key-free foundation serves the Ovoz entry screen, synthetic patient profile, and service readiness. Scenario replay, care-team views, check-in records, and live integrations are not implemented.
+The key-free app opens the care-team dashboard for fictional patient Kamla Devi. Run **Normal**, **Ran out**, or **Chest pain + BP 190/110** to see saved Hindi call turns, structured results, and simulated follow-up. The ASHA task can be completed with a note; a doctor incident can be acknowledged and then resolved separately. No real call or message is sent. See the [submission verification](docs/submission-checklist.md) for the exact tested commit, browser results, and live limitations.
 
 Start with [the docs index](docs/README.md), [product requirements](docs/product.md), [user flows](docs/Userflow.md), and [technical requirements](docs/TRD.md). The [implementation handoffs](docs/plans/README.md) map each issue to its prerequisites and verification steps.
 
@@ -46,7 +46,7 @@ Open <http://localhost:3000>. The Ovoz entry screen shows **Demo mode**, then **
 | Restart while retaining state | `docker compose restart` |
 | Stop and remove containers while retaining state | `docker compose down` |
 
-The backend is not published on the host. It stores SQLite at `/data/ovoz.sqlite3` in the Compose project's `sqlite` volume. Only use `docker compose down -v` if you intend to delete that project's local data. If the page reports **Backend unavailable**, inspect the backend logs, restore it with `docker compose start backend` (or `docker compose up -d backend` if it was removed), then select **Retry connection**. See [`.env.example`](.env.example) for the optional local port override.
+The backend is not published on the host. It stores SQLite at `/data/ovoz.sqlite3` in the Compose project's `sqlite` volume. Only use `docker compose down -v` if you intend to delete that project's local data. If the page reports **Backend unavailable**, inspect the backend logs, restore it with `docker compose start backend` (or `docker compose up -d backend` if it was removed), then select **Retry connection**. [`.env.example`](.env.example) describes the port override and optional 60-second synthetic acknowledgement window; without the override it is 15 minutes. The worker simulates recipients and autonomous calls; it makes no external contact.
 
 Plan 1 verifies the entry screen and persistence; [Plan 5](docs/plans/05-submission-verification.md) verifies the complete submission, including scenario outcomes.
 

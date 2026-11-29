@@ -1,10 +1,10 @@
 # Live follow-up · transfer, hosted storage and delivery
 
-Follow the [shared implementation instructions](README.md). Keep #15, #16 and #17 in one draft PR to `development`, but gate each implementation on its own merged prerequisites. This handoff starts at `7e7a07ee4ef5c5ec7374b3efe2fed59ae286628a` (planning #1 and foundation #20). The cases below define evidence to collect, not fixtures already implemented or run. No provider provisioning or contact without explicit authorization.
+Follow the [shared implementation instructions](README.md). PR #24 defines acceptance for all three issues. Use a focused implementation PR for each issue once its prerequisites are met. The records, routing and durable jobs work (#6, #9 and #10) is integrated. [PR #23](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/23) merged the offline provider checkpoint. Live authorization and handset acceptance under #13 and #14 remain pending. Obtain explicit authorization before provisioning providers or contacting participants.
 
 ## [#15 · Transfer and acknowledgement](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/issues/15)
 
-**Implementation gate:** #14 (live handset/media) and #10 (durable deadlines). Use the shared incident and job path; do not invent a second acknowledgement workflow.
+**Implementation gate:** #10 provides durable deadlines. Wait for #14 live handset and media acceptance. Reuse the shared incident, job and acknowledgement workflow.
 
 **Documented Plivo behavior.** [Transfer a Call](https://www.plivo.com/docs/voice/api/calls#transfer-a-call) redirects selected *existing* legs to new XML; `call transferred` and `api_id` describe the request, not a new doctor leg. With [Dial XML](https://www.plivo.com/docs/voice/xml/routing#dial), `callbackUrl` reports real-time `DialAction` (`answer`, `connected`, `hangup`, `digits`); the `action` URL reports final `DialStatus` and `DialHangupCause`. `DialALegUUID` and `DialBLegUUID` identify the original and dialed legs, respectively; the final B-leg UUID may be empty when unanswered. A [call detail record](https://www.plivo.com/docs/voice/api/calls#the-call-object) exposes `parent_call_uuid` and hangup cause for reconciliation, not human identity or acknowledgement. Check [stream sequencing](https://www.plivo.com/docs/voice-agents/audio-streaming/xml/stream#keep-call-alive) against #14: `keepCallAlive=true` makes subsequent XML wait for stream disconnect. The actual transition and any post-bridge speech capture remain unverified.
 
@@ -17,7 +17,7 @@ Follow the [shared implementation instructions](README.md). Keep #15, #16 and #1
 
 ## [#16 · Optional Supabase storage](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/issues/16)
 
-**Implementation gate:** #6 (record contract) and #13 (authorized boundary), plus a demonstrated need for hosted storage. Deferred until then; no schema, migration or hosted access claimed.
+**Implementation gate:** #6 provides the record contract. Hosted storage is deferred until #13 live authorization is verified and a hosting need is established. Schema, migrations and hosted access remain pending.
 
 **Documented Supabase behavior.** [Grants and RLS](https://supabase.com/docs/guides/database/postgres/row-level-security) are separate: grants permit operations, policies restrict rows. `SELECT`/`DELETE` use `USING`, `INSERT` uses `WITH CHECK`, and `UPDATE` needs both old/new row checks and a matching `SELECT` policy. Grant only needed operations; deny unused operations and anonymous access. Recipient tests must run with scoped authenticated identities, not a privileged `service_role` request that bypasses RLS. Keep privileged credentials server-side and test the application authorization path separately wherever the backend uses privileged access. Reuse the merged record contract and synthetic/live separation.
 
@@ -28,7 +28,7 @@ Follow the [shared implementation instructions](README.md). Keep #15, #16 and #1
 
 ## [#17 · Optional WhatsApp delivery](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/issues/17)
 
-**Implementation gate:** #13 (live authorization and webhooks) and #9 (saved family summary and action). Keep previews the default; enabling telephony or storage does not enable messaging.
+**Implementation gate:** #9 provides the saved family summary and action. Wait for #13 live authorization and webhook readiness. Keep previews as the default. Enable messaging separately from telephony and storage.
 
 **Documented Twilio behavior.** The [WhatsApp Sandbox](https://www.twilio.com/docs/whatsapp/sandbox) requires the recipient to join the specific sandbox; membership expires after three days. Joining opens a 24-hour customer service window for free-form messages. Outside that window only pre-approved sandbox templates are available, not custom family-summary templates. Do not force the summary into an unrelated template; block the send and keep the preview. Sandbox membership does not replace Ovoz authorization or consent. The [create response](https://www.twilio.com/docs/messaging/guides/outbound-message-status-in-status-callbacks) carries the initial state (e.g. `queued` without a Messaging Service); there is no callback for the initial state. `sent` is not `delivered`; `failed`/`undelivered` are failures; `read` is a separate signal that depends on enabled read receipts. [Form status callbacks](https://www.twilio.com/docs/messaging/guides/track-outbound-message-status) carry `MessageSid`, `MessageStatus` and on failures `ErrorCode`; they can arrive out of order. Validate [Twilio signatures](https://www.twilio.com/docs/usage/webhooks/webhooks-security) using the configured public URL and all received form parameters before applying scoped state.
 

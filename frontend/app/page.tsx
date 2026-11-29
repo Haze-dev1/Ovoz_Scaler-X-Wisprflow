@@ -1,17 +1,44 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { CheckInRecord, checkInId, historyLimit, read, useRecordRead, type Detail, type Summary } from "./check-in-record";
+import { FollowUp } from "./follow-up";
+import { ScenarioControls } from "./scenarios";
 
-type Patient = { name: string; age: number; location: string };
-type Capabilities = { live: { available: boolean; reason: string } };
+type Patient = { id: string; name: string; age: number; location: string; timezone: string };
+type Capabilities = { mode: "demo"; live: { available: boolean; reason: string } };
 type Status =
   | { kind: "checking" | "unavailable" }
   | { kind: "ready"; patient: Patient; capabilities: Capabilities };
 
-async function read<T>(route: string, signal: AbortSignal): Promise<T> {
-  const response = await fetch(`/api/${route}`, { signal, cache: "no-store" });
-  if (!response.ok) throw new Error("Demo service unavailable");
-  return response.json();
+function Workspace({ patient }: { patient: Patient }) {
+  const [revision, setRevision] = useState(0);
+  const [selection, setSelection] = useState<{ id: string; source?: string }>();
+  const list = useRecordRead<Summary[]>(`check-ins?${new URLSearchParams({ patient_id: patient.id, mode: "demo", limit: String(historyLimit) })}`, revision);
+  const id = selection?.id ?? (list.result.kind === "ready" ? list.result.data[0]?.id : undefined);
+  const detail = useRecordRead<Detail>(id ? `check-ins/${id}` : null, revision, true);
+  const saved = detail.result.kind === "ready" && detail.result.data.mode === "demo" && detail.result.data.patient_id === patient.id ? detail.result.data : undefined;
+
+  useEffect(() => {
+    const linked = new URLSearchParams(window.location.search).get("check-in");
+    if (linked && checkInId.test(linked)) setSelection({ id: linked });
+  }, []);
+
+  function select(next: string, source?: string) {
+    const url = new URL(window.location.href);
+    url.searchParams.set("check-in", next);
+    window.history.replaceState(window.history.state, "", url);
+    setSelection({ id: next, source });
+  }
+  const refresh = () => setRevision((value) => value + 1);
+
+  return <>
+    <ScenarioControls patientId={patient.id} timezone={patient.timezone} refresh={refresh} onSaved={(next) => { select(next); refresh(); }} />
+    <div className="work-areas">
+      <FollowUp patient={patient} detail={saved} {...{ revision, refresh, select }} />
+      <CheckInRecord patientId={patient.id} timezone={patient.timezone} {...{ list, detail, id, select }} source={selection?.source} />
+    </div>
+  </>;
 }
 
 export default function Home() {
@@ -42,50 +69,54 @@ export default function Home() {
     unavailable: "Backend unavailable",
   }[status.kind];
 
+  const patient = status.kind === "ready" ? status.patient : null;
+
   return (
-    <div className="shell">
+    <>
       <header className="masthead">
-        <span className="wordmark">Ovoz</span>
-        <span className="mode">Demo mode</span>
+        <div className="shell masthead-inner">
+          <div className="identity"><strong className="wordmark">Ovoz</strong><span>Care team</span></div>
+          <span className="mode">{status.kind === "ready" && status.capabilities.mode === "demo" ? "Demo mode" : "Demo workspace"}</span>
+        </div>
       </header>
-      <main>
-        <section className="intro" aria-labelledby="intro-title">
-          <h1 id="intro-title">Hindi voice check-ins</h1>
-          <p>Ovoz records what older adults share by phone and helps family, ASHA workers, and doctors know when to follow up. It does not diagnose or change prescriptions.</p>
-          <p className="demo-note">This demo uses fictional data. It does not place calls or send messages.</p>
-        </section>
-        <section className="readout" aria-labelledby="status-title">
-          <h2 id="status-title">Demo status</h2>
-          <div role="status" aria-atomic="true">
-            <dl>
-              <div>
-                <dt>Local service</dt>
-                <dd className={status.kind}>{readiness}</dd>
-              </div>
-              <div>
-                <dt>Live integrations</dt>
-                <dd>{status.kind === "ready" ? status.capabilities.live.reason : "Not checked"}</dd>
-              </div>
-              <div>
-                <dt>Synthetic patient</dt>
-                <dd>{status.kind === "ready" ? <>{status.patient.name}, {status.patient.age}<small>{status.patient.location}</small></> : "Not loaded"}</dd>
-              </div>
-            </dl>
-            {status.kind === "unavailable" && <p className="recovery">Start the backend and try again.</p>}
+      <a className="skip-link" href="#main">Skip to main</a>
+      <main id="main" className="shell workspace" tabIndex={-1}>
+        <section className="surface patient-strip" aria-labelledby="patient-title">
+          <div>
+            <h1 id="patient-title">{patient ? patient.name : "Patient profile"}</h1>
+            <p className="muted">{patient ? `${patient.age} years · ${patient.location}` : "Synthetic profile not loaded"}</p>
+            <p className="meta">Hindi voice check-ins · Synthetic data only</p>
           </div>
-          <button
-            type="button"
-            aria-disabled={status.kind === "checking"}
-            onClick={() => {
-              if (status.kind === "checking") return;
-              setStatus({ kind: "checking" });
-              setAttempt(attempt + 1);
-            }}
-          >
-            {status.kind === "unavailable" ? "Retry connection" : "Check again"}
-          </button>
+          <div className="connection">
+            <div role="status" aria-atomic="true">
+              <div className="connection-state">
+                <span className={`status ${status.kind}`}>{readiness}</span>
+                <span className="meta">Live: {status.kind === "ready" ? status.capabilities.live.reason : "Not checked"}</span>
+              </div>
+              {status.kind === "unavailable" && <p className="recovery">Start the backend and try again.</p>}
+            </div>
+            <button
+              type="button"
+              className="button secondary"
+              aria-disabled={status.kind === "checking"}
+              onClick={() => {
+                if (status.kind === "checking") return;
+                setStatus({ kind: "checking" });
+                setAttempt((value) => value + 1);
+              }}
+            >
+              {status.kind === "unavailable" ? "Retry connection" : status.kind === "checking" ? "Checking…" : "Check again"}
+            </button>
+          </div>
         </section>
+
+        {patient ? <Workspace key={patient.id} patient={patient} /> : (
+          <section id="record" tabIndex={-1} className="surface" aria-labelledby="record-title">
+            <h2 id="record-title">Check-in record</h2>
+            <p className="meta record-status">{status.kind === "checking" ? "Waiting for the patient profile…" : "Reconnect to load saved check-ins."}</p>
+          </section>
+        )}
       </main>
-    </div>
+    </>
   );
 }
