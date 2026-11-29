@@ -3,7 +3,7 @@
 import json
 import os
 import re
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from urllib.error import HTTPError
 from urllib.request import Request, build_opener
 
@@ -13,6 +13,7 @@ from fastapi import HTTPException
 from record_models import Symptom
 
 PURPOSE = 'telegram_summary'
+DEMO_PURPOSE = 'telegram_demo_summary'
 
 
 def settings():
@@ -105,27 +106,69 @@ def result(row):
             'reason': row['failure_reason']}
 
 
+def demo_readiness():
+    """Report bounded sample sending without exposing bot or recipient configuration."""
+    if os.getenv('OVOZ_TELEGRAM_DEMO_ENABLED') != '1':
+        return {'available': False, 'reason': 'Sample sending is off; the previous receipt is available in the guide.'}
+    try:
+        settings()
+    except HTTPException:
+        return {'available': False, 'reason': 'Telegram bot and authorized private chat are not configured.'}
+    return {'available': True, 'reason': 'Send a finished sample to the configured private chat.'}
+
+
 def dispatch(path, check_in_id):
-    """Commit a single durable send claim before HTTP; replay returns its saved outcome."""
+    """Send a private live result after its caller has passed operator authorization."""
+    return _dispatch(path, check_in_id, mode='live', purpose=PURPOSE)
+
+
+def dispatch_demo(path, check_in_id):
+    """Explicit opt-in sends only saved sample scenarios, with no live record access."""
+    if os.getenv('OVOZ_TELEGRAM_DEMO_ENABLED') != '1':
+        raise HTTPException(404, 'Sample Telegram sending is off')
+    return _dispatch(path, check_in_id, mode='demo', purpose=DEMO_PURPOSE)
+
+
+def _dispatch(path, check_in_id, *, mode, purpose):
+    """Commit a durable claim and sample budget atomically before provider network I/O."""
     token, chat = settings()
-    at = records.utc_text(datetime.now(UTC))
+    clock = datetime.now(UTC)
+    at = records.utc_text(clock)
     with records.connection(path, write=True) as db:
-        check_in = records.check_in_row(db, check_in_id, mode='live')
-        patient = records.patient_row(db, check_in['patient_id'], mode='live')
+        check_in = records.check_in_row(db, check_in_id, mode=mode)
+        patient = records.patient_row(db, check_in['patient_id'], mode=mode)
         if patient['consent_state'] != 'granted':
             raise HTTPException(403, 'Consent does not permit this summary')
-        detail = records.read_check_in(db, check_in_id, mode='live')
+        detail = records.read_check_in(db, check_in_id, mode=mode)
         if detail.ended_at is None:
             raise HTTPException(409, 'Finish or reconcile the call before sending its summary')
-        key = f'{check_in_id}:family:{PURPOSE}'
+        key = f'{check_in_id}:family:{purpose}'
         prior = db.execute('SELECT * FROM recipient_actions WHERE action_key=?', (key,)).fetchone()
         if prior:
             return result(prior)
+        if mode == 'demo':
+            if check_in['origin'] != 'scenario':
+                raise HTTPException(409, 'Run a sample scenario before sending')
+            day = records.utc_text(clock.replace(hour=0, minute=0, second=0, microsecond=0))
+            budget = db.execute("SELECT COUNT(*), MAX(created_at) FROM recipient_actions WHERE purpose=? AND created_at>=?",
+                                (DEMO_PURPOSE, day)).fetchone()
+            if budget[0] >= 10:
+                raise HTTPException(429, 'The daily limit of 10 sample Telegram sends has been reached')
+            if budget[1] and budget[1] > records.utc_text(clock - timedelta(seconds=15)):
+                raise HTTPException(429, 'Wait 15 seconds between new sample Telegram sends')
         payload = summary(db, detail)
         text = message(payload, detail.severity)
-        follow_up.enqueue_action(db, check_in, 'family', PURPOSE, at, payload=payload)
+        if mode == 'demo':
+            text = text.replace('fictional Kamla role-play', 'fictional sample scenario (not a phone call)', 1)
+        follow_up.enqueue_action(db, check_in, 'family', purpose, at, payload=payload)
+        if mode == 'demo':
+            # Sample notifications are explicit sends, never simulated or dispatched by jobs.
+            db.execute('DELETE FROM due_jobs WHERE action_key=?', (key,))
         db.execute("UPDATE recipient_actions SET status='attempted' WHERE action_key=?", (key,))
     status, provider_id, failure = send_message(token, chat, text)
+    if mode == 'demo' and provider_id:
+        # Public sample records must not expose the configured private chat ID.
+        provider_id = 'telegram-demo:' + provider_id.rsplit(':', 1)[-1]
     with records.connection(path, write=True) as db:
         db.execute('''UPDATE recipient_actions SET status=?,provider_id=?,failure_reason=?,updated_at=?
             WHERE action_key=? AND status='attempted' AND provider_id IS NULL''',

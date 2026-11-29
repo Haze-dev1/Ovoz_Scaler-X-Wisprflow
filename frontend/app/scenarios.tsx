@@ -131,7 +131,7 @@ export function ScenarioControls({ patientId, timezone, onSaved, refresh }: {
         </button>;
       })}
     </div>
-    <div className="scenario-foot"><p id="scenario-note" className="meta">Synthetic replay · No phone calls or messages are sent.</p><a href="/instructions#live-roleplay">Want to role-play a real call?</a></div>
+    <div className="scenario-foot"><p id="scenario-note" className="meta">Replays send no calls or messages. Telegram sending below is a separate action.</p><a href="/instructions#live-roleplay">Want to role-play a real call?</a></div>
     <p role="status" aria-atomic="true" className="replay-status">{message || "Ready when you are. Choose a scenario above to begin."}</p>
   </section>;
 }

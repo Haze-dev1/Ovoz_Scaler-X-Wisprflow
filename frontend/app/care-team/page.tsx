@@ -6,14 +6,15 @@ import { SiteHeader, SiteFooter } from "../site-header";
 import { CheckInRecord, checkInId, historyLimit, read, useRecordRead, type Detail, type Summary } from "../check-in-record";
 import { FollowUp } from "../follow-up";
 import { ScenarioControls } from "../scenarios";
+import { TelegramDemo, type TelegramCapability } from "../telegram-demo";
 
 type Patient = { id: string; name: string; age: number; location: string; timezone: string };
-type Capabilities = { mode: "demo"; live: { available: boolean; reason: string } };
+type Capabilities = { mode: "demo"; live: { available: boolean; reason: string }; telegram_demo: TelegramCapability };
 type Status =
   | { kind: "checking" | "unavailable" }
   | { kind: "ready"; patient: Patient; capabilities: Capabilities };
 
-function Workspace({ patient }: { patient: Patient }) {
+function Workspace({ patient, telegram }: { patient: Patient; telegram: TelegramCapability }) {
   const [revision, setRevision] = useState(0);
   const [selection, setSelection] = useState<{ id: string; source?: string }>();
   const list = useRecordRead<Summary[]>(`check-ins?${new URLSearchParams({ patient_id: patient.id, mode: "demo", limit: String(historyLimit) })}`, revision);
@@ -39,7 +40,8 @@ function Workspace({ patient }: { patient: Patient }) {
     {saved && <section className={`outcome-strip ${saved.severity ?? ""}`} aria-labelledby="saved-outcome-title">
       <ClipboardCheck aria-hidden="true" /><div><h2 id="saved-outcome-title">{saved.severity === "red" ? "Urgent incident recorded" : saved.severity === "warning" ? "A follow-up is needed" : saved.severity === "normal" ? "Check-in complete" : "Check-in in progress"}</h2><p>{saved.severity === "red" ? "Review the doctor incident below. Acknowledgement and resolution are separate actions." : saved.severity === "warning" ? "Review the ASHA visit task and the family summary below." : saved.severity === "normal" ? "Review the confirmed answers and saved family summary below." : "Answers appear as the scenario is saved."}</p></div><a href="#record">View record <ArrowRight aria-hidden="true" /></a>
     </section>}
-    <div className="workspace-heading"><h2>From conversation to care</h2><p className="meta">Saved records and simulated recipient actions · No external contact</p></div>
+    <TelegramDemo detail={saved} capability={telegram} refresh={refresh} />
+    <div className="workspace-heading"><h2>From conversation to care</h2><p className="meta">Saved records and simulated care-team actions</p></div>
     <div className="work-areas" id="follow-up">
       <FollowUp patient={patient} detail={saved} {...{ revision, refresh, select }} />
       <CheckInRecord patientId={patient.id} timezone={patient.timezone} {...{ list, detail, id, select }} source={selection?.source} />
@@ -111,7 +113,7 @@ export default function CareTeam() {
           </div>
         </section>
 
-        {patient ? <Workspace key={patient.id} patient={patient} /> : (
+        {patient ? <Workspace key={patient.id} patient={patient} telegram={status.kind === "ready" ? status.capabilities.telegram_demo : { available: false, reason: "Check the connection." }} /> : (
           <section id="record" tabIndex={-1} className="surface" aria-labelledby="record-title">
             <h2 id="record-title">Check-in record</h2>
             <p className="meta record-status">{status.kind === "checking" ? "Waiting for the patient profile…" : "Reconnect to load saved check-ins."}</p>

@@ -37,7 +37,7 @@ export default function Home() {
       </section>
 
       <section className="home-demo" aria-labelledby="demo-title"><div><h2 id="demo-title">One patient. Three days.<br />Three different outcomes.</h2><p>Meet Kamla Devi, 67, our fictional patient in Sitapur. Replay each scenario and watch the care-team view change.</p></div><div className="scenario-preview"><span><Check aria-hidden="true" /> Normal day <b>Family summary</b></span><span><Activity aria-hidden="true" /> Medicine ran out <b>ASHA follow-up</b></span><span><AudioLines aria-hidden="true" /> Chest pain + high BP <b>Urgent incident</b></span><a className="button accent" href="/care-team">Open demo workspace <ArrowRight aria-hidden="true" /></a></div></section>
-      <aside className="scope-note"><h2>A check-in assistant, with people in charge.</h2><p>Ovoz records self-reported information. It never diagnoses or changes a prescription. Sample scenarios simulate follow-up and contact nobody. In the current optional live test, answers are processed after the call; immediate live alerts and doctor transfers are not demonstrated.</p></aside>
+      <aside className="scope-note"><h2>A check-in assistant, with people in charge.</h2><p>Ovoz records self-reported information. It never diagnoses or changes a prescription. Sample replays simulate follow-up and contact nobody. Optional Telegram sending is a separate action. In the current optional live test, answers are processed after the call; immediate live alerts and doctor transfers are not demonstrated.</p></aside>
     </main><SiteFooter />
   </>;
 }

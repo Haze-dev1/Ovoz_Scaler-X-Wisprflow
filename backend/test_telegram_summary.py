@@ -109,6 +109,14 @@ class TelegramTest(unittest.TestCase):
                     live_alerts.poll(self.path, eigi.settings(), fixture.EVENING)
                     voice.assert_not_called()
 
+    def test_live_records_are_not_available_to_sample_sender(self):
+        """Public sample sending cannot read or send a private live call."""
+        with patch.dict(os.environ, {'OVOZ_TELEGRAM_DEMO_ENABLED': '1'}), patch.object(telegram, 'send_message') as send:
+            with self.assertRaises(HTTPException) as error:
+                telegram.dispatch_demo(self.path, self.detail.id)
+            self.assertEqual(error.exception.status_code, 404)
+            send.assert_not_called()
+
     def test_transport_success_rejection_timeout_and_wrong_chat(self):
         """HTTP responses are bounded and sanitized; wrong-chat/timeout outcomes are ambiguous."""
         values = [({'ok': True, 'result': {'message_id': 7, 'chat': {'id': 1234567, 'type': 'private'}}}, None),

@@ -28,6 +28,8 @@ All implementation depends on integrating [planning PR #1](https://github.com/Ha
 
 | [#33: make the hackathon demo and role-play easy to present](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/issues/33) | [Frontend experience](plans/06-demo-experience.md) | Integrated #4/#5/#11/#12 and #17 |
 
+| [#35: demonstrate Telegram from a sample without live IDs](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/issues/35) | [Frontend experience](plans/06-demo-experience.md) | Integrated #17; #33 / PR #34 |
+
 ## Suggested order
 
 Start the service skeleton and design-system topic after planning is integrated. Follow the dependency links for Docker, records, dialogue, rules, job handling, dashboard panels, and scenario replay. Mandatory submission checks depend on the complete key-free path.

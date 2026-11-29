@@ -60,4 +60,6 @@ Telegram prototype summaries are available in [PR #32](https://github.com/Haze-d
 
 ### Recording the frontend demo
 
-Open the homepage on port 3000, choose **Explore the demo**, and run the three sample scenarios. The **Demo guide** at `/instructions` gives the recording sequence, expected saved outcomes, Hindi role-play replies and optional live-call operator steps. Sample mode needs no `.env` and contacts nobody. Private saved-call review remains at `/live`.
+Open the homepage on port 3000, choose **Explore the demo**, and run the three sample scenarios. The **Demo guide** at `/instructions` gives the recording sequence, expected saved outcomes, Hindi role-play replies and optional live-call operator steps. Scenario replay needs no `.env` and contacts nobody; optional Telegram sending is a separate explicit action. Private saved-call review remains at `/live`.
+
+To demonstrate a fresh Telegram delivery without live IDs, enable `OVOZ_TELEGRAM_ENABLED=1` and `OVOZ_TELEGRAM_DEMO_ENABLED=1`, with the existing server-only bot token/private-chat settings. Recreate the backend, finish a scenario, choose **Send sample to Telegram**, and show the received message in your bot chat. The guide also includes the user-provided previous receipt for presentations without configuration.
