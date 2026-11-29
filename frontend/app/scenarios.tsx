@@ -1,4 +1,4 @@
-import { Check, PackageOpen, TriangleAlert, ArrowRight } from "lucide-react";
+import { Check, PackageOpen, TriangleAlert, ArrowRight, Phone } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 export const scenarioLabels = { normal: "Normal", ran_out: "Ran out", red: "Chest pain + BP 190/110" } as const;
@@ -131,7 +131,8 @@ export function ScenarioControls({ patientId, timezone, onSaved, refresh }: {
         </button>;
       })}
     </div>
-    <div className="scenario-foot"><p id="scenario-note" className="meta">Replays send no calls or messages. Telegram sending below is a separate action.</p><a href="/instructions#live-roleplay">Want to role-play a real call?</a></div>
+    <div className="scenario-foot"><p id="scenario-note" className="meta">Replays send no calls or messages. Telegram sending below is a separate action.</p></div>
     <p role="status" aria-atomic="true" className="replay-status">{message || "Ready when you are. Choose a scenario above to begin."}</p>
+    <div className="live-roleplay-callout"><div><h3>Want to role-play a real call?</h3><p>Follow the Hindi script and operator steps for an authorized phone test.</p></div><a className="button accent" href="/instructions#live-roleplay"><Phone aria-hidden="true" /> Open real-call guide <ArrowRight aria-hidden="true" /></a></div>
   </section>;
 }

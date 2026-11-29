@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import receipt from "./telegram-receipt.png";
-import { ArrowRight, Check, Phone, Play, TriangleAlert } from "lucide-react";
+import { ArrowRight, Check, Phone, Play } from "lucide-react";
 import { SiteHeader, SiteFooter } from "../site-header";
 
 export const metadata: Metadata = { title: "Ovoz | Demo and Hindi role-play guide" };
@@ -35,7 +35,6 @@ export default function Instructions() {
         <p>No operator token or attempt ID is needed for sample sends. The bot and authorized private chat are configured once on the server. Each sample sends at most once, even after a reload.</p>
         <a className="button accent" href="/care-team">Run a sample and send it <ArrowRight aria-hidden="true" /></a>
         <details className="guide-details"><summary>If sending isn’t configured</summary><p>The receipt alongside this guide is from a previous fictional test supplied by the user. You can show it without any credentials. It does not prove a new message was sent during the current replay.</p><p className="meta">For a fresh send, set OVOZ_TELEGRAM_ENABLED=1 and OVOZ_TELEGRAM_DEMO_ENABLED=1, with the bot token and authorized private chat in the server’s .env, then recreate the backend. Sample sending is limited to 10 messages per UTC day, at least 15 seconds apart.</p></details>
-        <p className="meta">“Sent” means Telegram accepted the API request. Show the bot chat to demonstrate receipt. It does not mean doctor acknowledgement.</p>
       </div>
       <figure><a href={receipt.src} aria-label="Open the original Telegram receipt"><Image src={receipt} alt="User-provided Telegram receipt: the Ovoz bot received a fictional warning summary with 3 of 4 doses reported taken, BP 130/80 and glucose 120." sizes="(max-width: 768px) 90vw, 380px" /></a><figcaption>Previous fictional test · User-provided receipt. This four-dose example is separate from the current morning sample replay.</figcaption></figure>
     </section>
@@ -45,7 +44,7 @@ export default function Instructions() {
       <details className="guide-details"><summary>Operator steps to start and save the test</summary><ol><li>From the configured repo, provision the fictional profile: <code>python3 scripts/eigi-operator.py roleplay tester</code></li><li>Reserve once: <code>python3 scripts/eigi-operator.py reserve tester --key recording-test</code>. Keep the returned attempt ID privately. Reusing the key returns the same attempt.</li><li>Dispatch: <code>python3 scripts/eigi-operator.py dispatch ATTEMPT_ID</code>. Confirm <code>CALL</code> only for the consenting allowlisted teammate.</li><li>After the call ends, copy the exact conversation ID from Eigi and run <code>python3 scripts/eigi-operator.py reconcile ATTEMPT_ID --conversation CONVERSATION_ID</code>. If analysis is not ready, wait and retry reconciliation.</li><li>Open call review with your operator token and attempt ID. Load the saved call. Choose Send summary to Telegram only when ready to send to the configured private chat.</li></ol><a href="https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/blob/development/docs/eigi-integration.md">Full provider setup and operator guide <ArrowRight aria-hidden="true" /></a></details>
       <h3 className="script-title">What your teammate can say</h3><p className="muted">Wait for each question. Speak naturally and confirm each reading only after it is read back. The live script asks four doses; the morning samples ask three.</p>
       <ol className="roleplay-script">{liveReplies.map(([title, reply, note]) => <li key={title}><h3>{title}</h3><div><p lang="hi">{reply}</p><p className="meta">{note}</p></div></li>)}</ol>
-      <aside className="live-limitation"><TriangleAlert aria-hidden="true" /><div><h3>Explain the prototype honestly</h3><p>Current live answers reach Ovoz after the call is reconciled. Immediate red interruption is demonstrated in sample mode; live emergency alerts and doctor transfer are not part of this recording. Telegram “sent” means API acceptance, not a doctor acknowledgement or proof that someone read it.</p></div></aside>
+
     </section>
 
     <section className="guide-section troubleshooting" id="troubleshooting" aria-labelledby="trouble-title"><h2 id="trouble-title">If something stops</h2><dl><div><dt>Backend unavailable?</dt><dd>Start Docker Compose, then use Retry connection in the workspace. The homepage and this guide remain readable.</dd></div><div><dt>Replay paused?</dt><dd>Use Retry on the same scenario. It reuses saved progress. Don’t switch scenarios to recover a paused run.</dd></div><div><dt>Live mode off or analysis pending?</dt><dd>Use the complete sample journey for the recording. For an authorized live test, check provider setup and retry reconciliation before refreshing call review.</dd></div><div><dt>Telegram outcome uncertain?</dt><dd>Check the configured private chat before any further action. Repeated sends are blocked to avoid duplicates.</dd></div></dl></section>

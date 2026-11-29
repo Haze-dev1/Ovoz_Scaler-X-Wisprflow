@@ -310,9 +310,6 @@ svg { flex-shrink: 0; }
 .roleplay-script li h3 { font-size: .9rem; font-weight: 600; padding-top: .5rem; }
 .roleplay-script p[lang="hi"] { font-size: 1.125rem; margin: 0; }
 .roleplay-script .meta { font-size: .8rem; }
-.live-limitation { display: flex; gap: 1rem; padding: 1.5rem; background: var(--warning-bg); }
-.live-limitation > svg { width: 1.3rem; height: 1.3rem; }
-.live-limitation p { font-size: .875rem; }
 .troubleshooting dl { margin-bottom: 0; }
 .troubleshooting dl > div { display: grid; grid-template-columns: 15rem 1fr; gap: 2rem; border-top: 1px solid var(--rule); padding-block: 1.25rem; }
 .troubleshooting dt { font-weight: 600; font-size: .9rem; }
@@ -363,7 +360,6 @@ svg { flex-shrink: 0; }
  .recording-plan, .live-guide-intro { grid-template-columns: 1fr; gap: 1.5rem; }
  .scenario-guide, .roleplay-script li, .troubleshooting dl > div { grid-template-columns: 1fr; gap: .5rem; }
  .scenario-guide { padding-block: 1.5rem; }
- .live-limitation { padding: 1rem; }
  .speech { margin-right: .75rem; }
  .speech.reply { margin-left: .75rem; }
 }
@@ -393,3 +389,14 @@ svg { flex-shrink: 0; }
 .telegram-proof img { width: 100%; height: auto; display: block; border-radius: 12px; }
 .telegram-proof figcaption { margin-top: .75rem; font-size: .75rem; color: var(--muted); }
 @media (max-width: 47.99rem) { .telegram-demo, .telegram-proof { grid-template-columns: 1fr; gap: 1.5rem; } .telegram-demo { padding: 1rem; } .telegram-demo-action { justify-self: start; } }
+
+.home-team { margin-top: 4rem; padding-block: 2rem; border-block: 1px solid var(--rule); }
+.home-team h2 { font-size: 1.5rem; font-weight: 600; margin-bottom: 1.5rem; }
+.home-team ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem; list-style: none; padding: 0; }
+.home-team h3 { font-size: 1.1rem; }
+.home-team p { font-size: .875rem; color: var(--muted); margin-top: .4rem; }
+.live-roleplay-callout { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; margin-top: 1rem; padding: 1.25rem 1.5rem; border: 1px solid var(--control); background: white; }
+.live-roleplay-callout h3 { font-size: 1.15rem; }
+.live-roleplay-callout p { color: var(--muted); font-size: .85rem; margin-top: .35rem; }
+.live-roleplay-callout .button { min-height: 48px; }
+@media (max-width: 47.99rem) { .home-team { margin-top: 2.5rem; } .home-team ul { grid-template-columns: 1fr; gap: 1.5rem; } .live-roleplay-callout { padding: 1rem; } }
