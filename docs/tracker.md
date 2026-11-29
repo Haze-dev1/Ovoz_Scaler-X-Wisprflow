@@ -25,7 +25,7 @@ Keep [the TRD](TRD.md) aligned with technical changes and add a concise entry un
 | M2 | [Records, dialogue, rules](plans/02-records-dialogue-rules.md) | completed | PRs #25, #22 and [#21](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/21) integrated; coordinator acceptance recorded below | Use the integrated rules and deadlines for dashboard acceptance |
 | M3 | [Dashboard scenarios](plans/03-dashboard-scenarios.md) | completed | [PR #19](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/19) merged at `2339a178d1805ede92aee91cffe9be7d5735e5b1`; all three scenarios independently verified | Preserve key-free behavior; live dashboard evidence is separate |
 | M4 | [Eigi live voice](eigi-integration.md) and [live follow-up](plans/04b-live-follow-up.md) | in_progress | One real Hindi role-play call completed end to end with the prompt-only design: Eigi runs the script with no in-call tools; post-call analysis is replayed through shared dialogue on reconcile. Earlier in-call MCP attempts (calls 1-3) stalled because Gemini 2.5 Flash-Lite did not make the second tool call | Review PR #29; run the TestClient suites with `httpx2`; decide on recording retention before real participants |
-| M5 | [Submission verification](plans/05-submission-verification.md) | completed | [Exact-candidate verification and authored-code proof](submission-checklist.md) | Recheck any future release candidate; `main` promotion requires separate approval |
+| M5 | [Submission verification](plans/05-submission-verification.md) | completed | [Release verification at `7365e0a` and historical authored-code proof](submission-checklist.md) | User authorized promotion to `main`; retain separate live limitations and recheck future runtime changes |
 
 ## GitHub work items
 
@@ -71,7 +71,7 @@ Use [the issue backlog](issues.md) for small topic tickets and dependency order.
 - [x] Provider access, public ingress, handset caller ID and explicit actual test recipient authorization. User-authorized test number allowlisted; four Eigi test calls placed 2026-11-29.
 - [x] One actual seven-step Hindi call with confirmed fields persisted. Prompt-only call 4 (conversation `7a3c087c…`) reconciled: 3 doses taken, after-dinner Metformin missed/ran out, glucose 120 and BP 130/80 confirmed, severity warning, ASHA and family follow-up created.
 - [ ] Handoff, acknowledgement, messaging, and hosted storage each verified or explicitly pending.
-- [ ] Key-free startup and synthetic scenarios still pass.
+- [x] Key-free startup and synthetic scenarios still pass at `7365e0a`; release verification below covers build, browser actions and restart.
 
 | Follow-up | Status | Implementation gate | External evidence still missing |
 | --- | --- | --- | --- |
@@ -147,3 +147,5 @@ The integrated no-key demo passed exact-candidate verification. Live calls, clin
 | 2026-11-29 | Eigi live calls | Connected the Ovoz MCP server in Studio and placed three authorized test calls. Eigi listed tools and one `start` call succeeded, but the model paraphrased prompts and never sent the identity answer; calls went silent. Fixed reconcile for Eigi's nested `conversation_metadata`; added value-free MCP request logging. | In-call tool loop judged too fragile on the budget model |
 | 2026-11-29 | Prompt-only Eigi calls | Agent prompt v5 runs the Hindi script with no tools; post-call analysis (`ovoz_checkin_analysis`) fills fixed fields; reconcile replays them through `dialogue.handle_turn`, keyed by dose time, unconfirmed numbers saved unclear. Call 4 (2m13s) reconciled to a completed warning check-in with confirmed readings and follow-up. 38 tests passed incl. `test_eigi_analysis`. | Red symptoms reach Ovoz only after the call; Eigi saved recordings although agent recording is off; dispatch still checks unused tunnel flags |
 | 2026-11-29 | Live test suites | `test_eigi`, `test_live_alerts`, `test_live_jobs`: 18 tests passed in a local Python 3.13 venv with `httpx2` added for TestClient. | `httpx2` is not in runtime requirements; add a dev requirements file if these should run in CI |
+
+| 2026-11-29 | Release verification / M5 | User authorized development-to-main promotion conditional on checks. Runtime `7365e0a` passed clean no-key production Compose on isolated port 13039, Next.js/TypeScript, 38 production-image tests, 56 isolated Python tests, Chrome three-scenario actions and exact settled-state readback after full restart. [Commands, harness corrections and limitations](submission-checklist.md#release-verification--2026-11-29). | No CI checks configured; default port 3000 was occupied and not relaunched. Live providers and hosted storage were not exercised; accepted Eigi limitations remain. Promote through a separate release PR with a merge commit. |
