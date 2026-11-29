@@ -23,9 +23,9 @@ Keep [the TRD](TRD.md) aligned with technical changes and add a concise entry un
 | D3 | Agent workflow and small GitHub issues | completed | Full AGENTS.md workflow; 17 live issues #2-#18 verified; backlog indexed; 184 local links/anchors passed | Review planning PR #1, then start a dependency-ready issue |
 | M1 | [Key-free foundation](plans/01-key-free-foundation.md) | completed | [PR #20](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/20) merged at `7e7a07ee4ef5c5ec7374b3efe2fed59ae286628a`; independent coordinator verification recorded below | Foundation dependencies #2/#3 cleared |
 | M2 | [Records, dialogue, rules](plans/02-records-dialogue-rules.md) | completed | PRs #25, #22 and [#21](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/21) integrated; coordinator acceptance recorded below | Use the integrated rules and deadlines for dashboard acceptance |
-| M3 | [Dashboard scenarios](plans/03-dashboard-scenarios.md) | completed | #4/#5/#11/#12 [observed acceptance](plans/03-dashboard-scenarios.md#follow-up-and-replay-checkpoint) on the Plan 3 branch | Coordinator reviews draft PR #19 and owns integration/issue closure |
+| M3 | [Dashboard scenarios](plans/03-dashboard-scenarios.md) | completed | [PR #19](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/19) merged at `2339a178d1805ede92aee91cffe9be7d5735e5b1`; all three scenarios independently verified | Preserve key-free behavior; live dashboard evidence is separate |
 | M4 | [Live voice](plans/04-live-voice-integrations.md) | pending | No live integration; provider access/capabilities unverified | Verify provider documentation and authorized test access when #3 and #6 land |
-| M5 | [Submission verification](plans/05-submission-verification.md) | pending | Runtime and original-code acceptance not yet met | Verify exact candidate after M1-M3; record M4 limits separately |
+| M5 | [Submission verification](plans/05-submission-verification.md) | completed | [Exact-candidate verification and authored-code proof](submission-checklist.md) | Recheck any future release candidate; `main` promotion requires separate approval |
 
 ## GitHub work items
 
@@ -73,15 +73,15 @@ Use [the issue backlog](issues.md) for small topic tickets and dependency order.
 
 ### M5: Submission verification
 
-- [ ] Fresh-checkout Compose startup and main screen observed with no keys.
-- [ ] Scenario, boundary, retry, persistence, and deduplication checks pass.
-- [ ] Original application code and hackathon authorship evidence reviewed.
-- [ ] README/submission evidence match exact candidate SHA and limitations.
-- [ ] PR checks recorded; integration/release merges occur only when authorized.
+- [x] Fresh-checkout Compose startup and main screen observed with no keys.
+- [x] Scenario, boundary, retry, persistence, and deduplication checks pass.
+- [x] Original application code and hackathon authorship evidence reviewed.
+- [x] README/submission evidence match exact candidate SHA and limitations.
+- [x] Dashboard CI absence recorded; promotion remains separately authorized.
 
 ## Current limitations
 
-The Plan 3 branch has verified key-free synthetic replay and persisted follow-up; its draft is not merged. Live calls, clinical validation, provider availability and external delivery remain unverified.
+The integrated no-key demo passed exact-candidate verification. Live calls, clinical validation, provider availability and external delivery remain unverified.
 
 ## Activity log
 
@@ -108,3 +108,4 @@ The Plan 3 branch has verified key-free synthetic replay and persisted follow-up
 | 2026-11-28 | M2 · #9/#10 integration | [Draft PR #21](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/21): fresh-volume no-key `docker compose config -q` and `up --build -d --wait` on port 13022 passed; `python -m unittest -v test_records test_dialogue test_routing_jobs backend.tests.test_routing` passed 29 tests in the production backend image. Headless Chromium verified the entry screen; same-origin HTTP proved immediate single incident/action, candidate exclusion, confirmed BP evidence, simulated handoff distinct from acknowledgement, and unchanged records after `docker compose restart backend`. Injected-clock tests proved both race orders, preserved attempted actions, retries across midnight/restart, lease recovery, and the #7 queued-work cancellation gate. | Initial test run exposed an old records fixture starting routine work after a red incident. Moved the fixture's attempt start before the report; the later runs passed. All work is synthetic; no provider, clinical or delivery outcomes verified. Coordinator owns merge and issue closure. |
 | 2026-11-28 | #9/#10 integration | [PR #21](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/21) merged at `524e75ca981f4691f6b98f4b6f93491158e2657f`. [Independent coordinator acceptance](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/21#issuecomment-7243751728) at `8afce6df8353a900583f80eeb3767ab65563cc48`: no-key Compose, same-origin dialogue, restart replay and 29 backend tests passed, including immediate red, BP corroboration, timeout races, durable jobs and queued cancellation. | No live contact or CI checks; #7/#9/#10 closed by coordinator; Plan 3 now unblocked. |
 | 2026-11-29 | M3 / #11/#12 | On `91ae4fc`, no-key Compose (default 3000 and accelerated scratch), 30 backend tests, all three Chromium replays, action targeting/reload/restart and accelerated fallback passed. First saved follow-up: 66/1,475/1,496 ms. [Commands, outcomes and failures](plans/03-dashboard-scenarios.md#follow-up-and-replay-checkpoint). | Draft PR #19 is ready for coordinator review; no live send or CI pass claimed. |
+| 2026-11-28 UTC | M3 integration / M5 | [PR #19](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/19) merged at `2339a178d1805ede92aee91cffe9be7d5735e5b1` after exact-head no-key Docker Compose, 30 backend tests and coordinator Chromium verification. On a fresh clone of the merged SHA, the [submission checks](submission-checklist.md) passed on port 3000, including outage recovery, timed replays, full restart, and the code-count floor. The isolated accelerated project verified ordered 60-second fallback. | Initial unmounted test invocation and early browser-harness attempts failed; corrected runs passed. Live proof and any promotion remain separate. |
