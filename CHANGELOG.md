@@ -6,7 +6,11 @@ Record meaningful repository and product changes under `Development` until a rel
 
 ### Added
 
-- Add an opt-in Plivo reservation and signed callback boundary plus an offline-only authenticated Pipecat media adapter that reuses shared dialogue, records and routing. Verify crash-held reconciliation and keep dispatch, media ingress and provider dependencies off in Compose. [Draft PR #23](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/23)
+- Recorded exact-commit no-key submission verification, browser timings and restart evidence, authored-code counting, and live limitations. [Issue #18](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/issues/18)
+
+- Added the responsive care-team shell, saved records and Hindi transcript, persisted follow-up actions, and three key-free replays through shared dialogue and routing. [PR #19](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/19)
+
+- Added opt-in Plivo reservations, signed status callbacks and an offline Pipecat adapter that reuses shared dialogue, records and routing. Public demo APIs exclude live records. Compose keeps live dispatch, media ingress and provider dependencies disabled. [PR #23](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/23)
 
 - Atomic synthetic routing and immediate red interruption, persistent incident evidence, due-dose family previews, and a durable SQLite worker for daily scheduling, retries, acknowledgement and timeout fallback. Recipient work is simulated; no external contact. [Draft PR #21](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/21)
 

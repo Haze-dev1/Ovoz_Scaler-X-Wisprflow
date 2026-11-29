@@ -1,7 +1,7 @@
 from datetime import date, datetime, timezone
 from typing import Annotated, Literal
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StrictBool, StrictInt, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StrictBool, StrictInt, StringConstraints, model_validator
 from typing_extensions import Required, TypedDict
 
 Key = Annotated[str, Field(min_length=1, max_length=128, pattern=r"^[\w.:/-]+$")]
@@ -341,6 +341,14 @@ class FollowUpTask(Model):
     completed_at: datetime | None
     completed_by: str | None
     completion_note: str | None
+
+
+class CompleteTask(Model):
+    note: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+
+
+class ResolveIncident(Model):
+    pass
 
 
 class CheckInDetail(CheckInSummary):

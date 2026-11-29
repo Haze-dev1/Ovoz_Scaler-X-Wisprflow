@@ -134,7 +134,11 @@ class OfflineMediaTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((current.lifecycle, current.outcome, current.severity), ('partial', 'disconnected', 'red'))
         self.assertEqual(current.readings[0].state, 'candidate')
         self.assertEqual(self.client.get('/api/incidents').json(), [])
-        self.assertEqual(self.client.get('/api/check-ins/' + session.check_in_id).status_code, 404)
+        public_path = '/api/check-ins/' + session.check_in_id
+        self.assertEqual(self.client.get(public_path).status_code, 404)
+        public_event = {'source': 'script', 'source_event_id': 'fixture', 'speaker': 'patient',
+                        'occurred_at': NOW.isoformat(), 'payload': {'type': 'utterance', 'text': 'fixture'}}
+        self.assertEqual(self.client.post(public_path + '/events', json=public_event).status_code, 404)
 
     async def test_seven_step_fixture_only_explicitly_confirmed_revision(self):
         self.answered()

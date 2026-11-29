@@ -3,10 +3,11 @@ import logging
 import os
 import sqlite3
 from contextlib import asynccontextmanager
-from datetime import datetime, timezone
+from datetime import datetime, time, timezone
 from functools import partial
 from pathlib import Path
 from typing import Annotated
+from zoneinfo import ZoneInfo
 
 from fastapi import FastAPI, Header, HTTPException, Query
 from fastapi.responses import JSONResponse
@@ -18,7 +19,8 @@ import live_boundary
 import records
 from record_models import (
     AppendEvent, CheckInDetail, CheckInSummary, CreateCheckIn, CreatedCheckIn,
-    DialogueCheckpoint, FollowUp, FollowUpTask, Incident, Key, Mode, Patient, RecordID, SavedEvent,
+    CompleteTask, DialogueCheckpoint, FollowUp, FollowUpTask, Incident, Key, Mode, Patient, RecordID,
+    ResolveIncident, SavedEvent,
 )
 
 DATABASE_PATH = Path(os.environ.get('DATABASE_PATH', '.data/ovoz.sqlite3'))
@@ -98,7 +100,10 @@ def create_check_in(request: CreateCheckIn, idempotency_key: Annotated[Key, Head
         raise HTTPException(422, 'Idempotency key is reserved for scheduled work')
     now = utc_now()
     with records.connection(DATABASE_PATH, write=True) as db:
-        call = records.create_check_in(db, idempotency_key, request, now)
+        # Replays represent the morning routine even when launched before breakfast or after dinner.
+        morning = (datetime.combine(request.local_date, time(9), tzinfo=ZoneInfo('Asia/Kolkata'))
+                   if request.origin == 'scenario' else None)
+        call = records.create_check_in(db, idempotency_key, request, now, scheduled_for=morning)
         if request.origin == 'scheduled':
             jobs.register_scheduled(db, call, now)
         return call
@@ -142,6 +147,12 @@ def list_tasks() -> list[FollowUpTask]:
         return follow_up.tasks(db)
 
 
+@app.post('/api/tasks/{task_id}/complete', responses=NOT_FOUND | CONFLICT)
+def complete_task(task_id: RecordID, request: CompleteTask) -> FollowUpTask:
+    with records.connection(DATABASE_PATH, write=True) as db:
+        return follow_up.complete_task(db, task_id, request.note, utc_now())
+
+
 @app.get('/api/incidents')
 def list_incidents() -> list[Incident]:
     with records.connection(DATABASE_PATH) as db:
@@ -152,3 +163,9 @@ def list_incidents() -> list[Incident]:
 def acknowledge_incident(incident_id: RecordID) -> Incident:
     with records.connection(DATABASE_PATH, write=True) as db:
         return follow_up.acknowledge(db, incident_id, utc_now())
+
+
+@app.post('/api/incidents/{incident_id}/resolve', responses=NOT_FOUND | CONFLICT)
+def resolve_incident(incident_id: RecordID, _: ResolveIncident) -> Incident:
+    with records.connection(DATABASE_PATH, write=True) as db:
+        return follow_up.resolve(db, incident_id, utc_now())

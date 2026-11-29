@@ -88,8 +88,9 @@ class TurnResult(Model):
 
 
 def is_managed(db: sqlite3.Connection, check_in_id: str) -> bool:
-    return db.execute('SELECT 1 FROM events WHERE check_in_id = ? AND source = ? LIMIT 1',
-                      (check_in_id, SOURCE)).fetchone() is not None
+    return db.execute(f'''SELECT 1 {records.VISIBLE_CHECK_INS} AND c.id = ? AND EXISTS (
+        SELECT 1 FROM events WHERE check_in_id = c.id AND source = ?)''',
+        (check_in_id, SOURCE)).fetchone() is not None
 
 
 def event_digest(text: str) -> str:
