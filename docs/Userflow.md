@@ -120,3 +120,13 @@ In the synthetic demo, an identified consenting participant may volunteer a full
 **Success state:** One real seven-step Hindi call creates the matching record; any untested handoff or message capability remains explicitly unverified.
 
 **Errors:** Provider outage, missing keys, unavailable model, denied microphone if a browser test is added, or failed callback configuration never prevents key-free startup. Preserve partial records and show an actionable integration error without exposing secrets.
+
+## Hackathon recording entry flow
+
+The browser is for the care team, judges and the role-playing operator. Start at the homepage, open Demo workspace and replay Normal, Ran out, then Chest pain + BP 190/110. Scenario descriptions explain expected outcomes; the saved record remains the source of actual state. The Demo guide at `/instructions` explains which follow-up actions to show and provides optional Hindi role-play replies. Existing tasks and incidents remain visible across runs.
+
+Optional live review is separate at `/live`, after operator dispatch and post-call reconciliation. The live guide uses four doses, unlike the three morning sample doses. It does not ask Kamla to read, type or operate a screen. Telegram is sent explicitly after loading the saved live call; doctor transfer is deferred.
+
+### Show Telegram without live-call details
+
+Run a sample scenario and wait for it to finish. If optional sample Telegram sending is configured, choose **Send sample to Telegram** in the care-team workspace, then switch to the configured bot chat to show receipt. No operator token or attempt ID is required for this sample action. Repeated clicks/reloads return the same send result. A new finished sample is needed for a new send, subject to the shared budget. With no configuration, show the historical screenshot under Demo guide → Telegram delivery instead. It does not assert a current-run delivery.

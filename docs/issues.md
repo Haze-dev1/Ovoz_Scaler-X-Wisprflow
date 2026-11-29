@@ -26,6 +26,10 @@ All implementation depends on integrating [planning PR #1](https://github.com/Ha
 | [#17: send prototype summaries through a Telegram bot](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/issues/17) | [Worker plan](plans/04b-live-follow-up.md) | [#13](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/issues/13), [#9](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/issues/9) |
 | [#18: verify clean-checkout hackathon readiness](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/issues/18) | [Plan 5](plans/05-submission-verification.md) | [#3](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/issues/3), [#12](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/issues/12), [#10](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/issues/10) |
 
+| [#33: make the hackathon demo and role-play easy to present](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/issues/33) | [Frontend experience](plans/06-demo-experience.md) | Integrated #4/#5/#11/#12 and #17 |
+
+| [#35: demonstrate Telegram from a sample without live IDs](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/issues/35) | [Frontend experience](plans/06-demo-experience.md) | Integrated #17; #33 / PR #34 |
+
 ## Suggested order
 
 Start the service skeleton and design-system topic after planning is integrated. Follow the dependency links for Docker, records, dialogue, rules, job handling, dashboard panels, and scenario replay. Mandatory submission checks depend on the complete key-free path.
