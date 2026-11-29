@@ -8,6 +8,8 @@ updated: 2026-11-28
 
 ## Status and authority
 
+The [submission checklist](submission-checklist.md) records clean-checkout evidence for the exact integrated no-key runtime. It does not establish live-provider readiness.
+
 The key-free foundation serves the entry screen and readiness paths. The backend includes persistent check-ins, synthetic Hindi dialogue and reading confirmation, deterministic synthetic follow-up, and one durable demo worker. Plan 3 connects the care-team dashboard and key-free replay on those shared services; live integration is separate. See [the tracker](tracker.md) for verification evidence.
 
 [Product](product.md) defines intended behavior and scope. [User flows](Userflow.md) define interaction paths. This TRD defines technical contracts, while [plans](plans/README.md) define build order and [the tracker](tracker.md) records observed progress. Historical source conflicts and prototype-policy assumptions remain in [the source review](references/README.md).
