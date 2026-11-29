@@ -74,6 +74,8 @@ Shared Home / Demo workspace / Demo guide navigation makes the sequence findable
 
 ## Verification — 2026-11-30
 
+Verified runtime candidate: `be22252`, delivered in [PR #34](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/34). Later documentation-only changes do not alter that runtime.
+
 - `npm run build --prefix frontend` passed locally; a production `docker compose --env-file /dev/null ... up --build -d --wait` passed in project `ovoz-frontend33`, with a ports-only override (frontend 3002, backend unpublished) and a fresh SQLite volume. No `.env` or provider credentials were supplied. Docker was initially manually paused; the user unpaused it before verification. Default port 3000 was occupied and was not replaced.
 - A temporary Playwright/Chrome harness exercised the real production frontend/proxy/backend: Normal, Ran out, chest pain + confirmed BP 190/110; ASHA completion note; separate doctor acknowledgement and resolution; selected history and source evidence; reload; connection failure/retry; and a lost successful creation response followed by retry with exactly one saved run. All passed without page errors.
 - After restarting both services, API snapshots of all three check-ins, ASHA note and doctor receipts matched exactly.
