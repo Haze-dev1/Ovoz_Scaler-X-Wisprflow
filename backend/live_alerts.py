@@ -160,7 +160,7 @@ def dispatch(path, config, action_key, now):
             "SELECT * FROM recipient_actions WHERE action_key=? AND mode='live'",
             (action_key,),
         ).fetchone()
-        if not action or action["status"] != "created":
+        if not action or action["status"] != "created" or action["purpose"] == "telegram_summary":
             return False
         number = destination(action["patient_id"], action["recipient_role"])
         if (
@@ -231,7 +231,7 @@ def poll(path, config, now):
         return
     with records.connection(path) as db:
         actions = db.execute(
-            "SELECT * FROM recipient_actions WHERE mode='live' AND status='attempted' AND failure_reason IS NULL ORDER BY sequence LIMIT 8"
+            "SELECT * FROM recipient_actions WHERE mode='live' AND status='attempted' AND purpose!='telegram_summary' AND failure_reason IS NULL ORDER BY sequence LIMIT 8"
         ).fetchall()
     for action in actions:
         try:

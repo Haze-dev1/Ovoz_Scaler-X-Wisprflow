@@ -10,7 +10,7 @@ async function proxy(request: Request, { params }: RouteContext<"/api/[...path]"
   const path = (await params).path;
   const route = path.join("/");
   const post = request.method === "POST";
-  const liveRoute = /^live\/eigi\/(readiness|follow-up|attempts\/[a-f0-9]{32}(?:\/(?:dispatch|reconcile))?|incidents\/[a-f0-9]{32}\/(?:acknowledge|resolve)|tasks\/[a-f0-9]{32}\/complete)$/;
+  const liveRoute = /^live\/eigi\/(readiness|follow-up|attempts\/[a-f0-9]{32}(?:\/(?:dispatch|reconcile|telegram))?|incidents\/[a-f0-9]{32}\/(?:acknowledge|resolve)|tasks\/[a-f0-9]{32}\/complete)$/;
   const live = liveRoute.test(route);
   const allowed = live || (post
     ? route === "check-ins" || (path.length === 3 && (checkInPostPath.test(route) || followUpPostPath.test(route)))

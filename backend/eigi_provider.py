@@ -893,3 +893,21 @@ def alert_receipt(request, body):
             now(),
             acknowledge=body.acknowledge,
         )
+
+
+class TelegramSend(Model):
+    """Explicit send intent; recipients cannot be supplied by the client."""
+
+
+@router.post("/attempts/{attempt_id}/telegram")
+def telegram_send(request: Request, attempt_id: RecordID, body: TelegramSend):
+    """Send one saved role-play summary to the server-configured Telegram recipient."""
+    import telegram_summary
+
+    config = authenticate(request)
+    path = db_path(request)
+    with records.connection(path) as db:
+        row = owned(db, attempt_id, config)
+        destination(row["patient_id"])
+        call = db.execute("SELECT check_in_id FROM attempts WHERE id=?", (attempt_id,)).fetchone()
+    return telegram_summary.dispatch(path, call["check_in_id"])

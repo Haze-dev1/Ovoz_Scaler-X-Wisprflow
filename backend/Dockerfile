@@ -9,6 +9,7 @@ RUN if [ "$OVOZ_WITH_POSTGRES" = "1" ]; then python -m pip install --no-cache-di
 COPY backend/main.py backend/records.py backend/record_models.py backend/records.sql backend/dialogue.py ./backend/
 COPY backend/routing.py backend/follow_up.py backend/jobs.py backend/records_v2.sql backend/live_boundary.py ./backend/
 COPY backend/eigi_provider.py backend/live_jobs.py backend/live_alerts.py backend/postgres_store.py ./backend/
+COPY backend/telegram_summary.py ./backend/
 COPY scripts/hi.json ./scripts/hi.json
 WORKDIR /app/backend
 USER 10001:10001

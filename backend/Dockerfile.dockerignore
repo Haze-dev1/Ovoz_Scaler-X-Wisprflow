@@ -16,3 +16,5 @@
 !backend/records_v2.sql
 !backend/requirements.txt
 !scripts/hi.json
+
+!backend/telegram_summary.py

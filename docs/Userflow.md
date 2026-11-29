@@ -65,7 +65,7 @@ Plan 1 implements steps 1–2 and the backend retry state. The scenario and hist
 3. A warning creates or updates Sunita's task with patient, reason, event time, priority, and source check-in. A red incident remains visibly higher priority.
 4. Sunita opens the task, reviews the reason and context, records a short follow-up note, and marks it completed when she has acted. Completion is auditable and does not rewrite the original report.
 5. The doctor panel shows red incidents with evidence, transfer status, acknowledgement state, and elapsed time. Authorized acknowledgement records actor and timestamp. Resolution is a separate human action.
-6. Demo mode displays family-summary previews and simulated calls. Optional Telegram delivery to the user is planned in #17; WhatsApp is deferred. Live mode reports actual provider attempt/delivery/failure state. A failure remains visible for operator follow-up.
+6. Demo mode displays family-summary previews and simulated calls. Optional Telegram delivery to the user is implemented in PR #32: after an authorized role-play call is saved, the operator chooses Send summary to Telegram in `/live`. Repeated clicks do not resend; WhatsApp is deferred. Live mode reports actual provider attempt/delivery/failure state. A failure remains visible for operator follow-up.
 
 **Success state:** Every action has the correct recipient, reason, provenance, and status; the care team can see unresolved work.
 

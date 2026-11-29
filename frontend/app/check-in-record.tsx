@@ -32,6 +32,7 @@ export type Action = {
   action_key: string; incident_id: string | null; recipient_role: "family" | "asha" | "doctor";
   purpose: string; mode: "demo" | "live"; status: "created" | "simulated" | "attempted" | "delivered" | "failed" | "cancelled";
   failure_reason: string | null;
+  provider_id: string | null;
   payload: {
     outcome?: string; due?: number;
     doses?: { taken: number; missed: number; unclear: number; unanswered: number };
@@ -42,6 +43,7 @@ export type Action = {
 };
 
 export type Detail = Summary & {
+  ended_at: string | null;
   patient_id: string;
   mode: "demo" | "live";
   events: Event[];
