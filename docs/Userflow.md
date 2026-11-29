@@ -112,7 +112,7 @@ In the synthetic demo, an identified consenting participant may volunteer a full
 
 1. Show backend readiness for telephony, speech, dialogue, storage, and messaging. Missing keys appear as `key not set` without disabling demos.
 2. Verify actual provider APIs, model availability, KYC, reachable callback URLs, and the caller ID on the test handset. Keep the daily scheduler off until test authorization covers it.
-3. Place one call to the allowlisted consenting teammate. Follow UF2 and UF3 through the in-house pipeline.
+3. Place one call to the allowlisted consenting teammate. Follow UF2 and UF3 through Eigi and Ovoz’s shared application dialogue.
 4. Persist provider IDs and authenticated events. Stream red reports through UF5 immediately, then reconcile partial/final results without duplicate actions.
 5. Use the same rule evaluator and action records as synthetic mode. If WhatsApp recipients have not been authorized, keep messages simulated and label them separately from the live call.
 6. Record which capabilities were actually observed: audio, number correction, completion, transfer, acknowledgement, and message delivery. Return to demo mode safely.

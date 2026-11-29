@@ -1,6 +1,8 @@
 # Live voice · provider boundary and handset call
 
-Follow the [shared implementation instructions](README.md). The coordinated Plan 4 work uses one draft PR for #13 and #14 into `development`. The starting point is `7e7a07e` (planning #1 and foundation #20, including #3).
+**Provider change (2026-11-29):** Eigi is now selected for live voice. Follow the [Eigi integration contract](../eigi-integration.md) for current implementation/setup and remaining acceptance. Direct Plivo/Pipecat sections below describe the previous offline checkpoint, not the active provider path.
+
+Follow the [shared implementation instructions](README.md). The offline checkpoint for #13 and #14 landed in [PR #23](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/23). Use focused follow-up PRs into `development` for provider readiness (#13) and the handset path (#14).
 
 ## Gates and deliverables
 
@@ -38,6 +40,14 @@ The default Docker image has no Plivo SDK and the Next.js proxy does not expose 
 - `POST /api/live/attempts/{patient_id}` takes a server-side operator bearer token and `Idempotency-Key`, not a destination. A configured allowlist maps a pre-provisioned non-synthetic patient ID to its authorized destination. The private handler reserves an attempt in the existing records DB; it does not call a provider. Refused/withdrawn consent cannot create or claim an attempt.
 - `POST /api/providers/plivo/calls/{attempt_id}` accepts only bounded form POSTs with the exact no-query public HTTPS URL, V3 account signature and nonce. It binds the provider request and call IDs to the claimed local attempt and advances transport state monotonically. `StartApp` currently returns empty XML: no WSS stream is authorized. Stream-specific status callbacks and WSS ingress remain part of wiring media; the SDK's standalone WSS signature fixture is not an app endpoint.
 - The private one-time dispatch claim commits `reconciling` before a future create request. A restart or timeout cannot claim again; a second reservation for the patient is refused until a terminal signed callback reconciles the held attempt. Candidate IDs from list results alone never release it. This checkpoint does not send the request or perform live/CDR lookups. Transitions and replay markers commit together; a terminal transport event is not a completed check-in, does not emit a clinical event, and cannot route red or dispatch a recipient action.
+
+## Private Plivo readiness check
+
+In an isolated backend checkout with the optional Plivo SDK installed, set the private boundary settings listed in [`.env.example`](../../.env.example) through the operator's secret configuration. Include `OVOZ_PLIVO_AUTH_ID` for the preflight. From `backend/`, run `python -m live_provider_readiness`. Default Compose does not load the command or pass through these settings.
+
+The command validates configuration before making a request. It uses the [account](https://docs.plivo.com/docs/account/api/account) and [account number](https://www.plivo.com/docs/numbers/account-phone-numbers) GET endpoints with Plivo's [documented authentication](https://www.plivo.com/docs/voice/api/overview). It outputs only configuration, account access, caller number and disabled-dispatch status. Exit 0 means the provider returned the configured account and number with `voice_enabled=true`. Account or number mismatch, denied access, missing information and upstream errors exit 1. The number flag describes inbound voice capability. Verify outbound routing, India KYC and caller-ID provisioning separately in the approved account, then observe actual caller ID and callback ingress in the authorized test. Keep webhook and handset evidence redacted.
+
+The preflight uses the same account token as the existing V3 callback boundary. It never dispatches calls or messages, records consent, authorizes recipients, or releases an inconclusive attempt. Plivo account evidence remains pending until this command is run using an approved account. The [Sarvam STT](https://docs.sarvam.ai/api/api-guides-tutorials/models/saaras), [Sarvam TTS](https://docs.sarvam.ai/api/api-guides-tutorials/models/bulbul), and [OpenAI candidate model](https://developers.openai.com/api/docs/models/gpt-5.4-mini) remain subject to separate account-level verification for #14.
 
 ## Offline media adapter (#14 checkpoint)
 

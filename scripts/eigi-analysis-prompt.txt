@@ -1,0 +1,15 @@
+Read the Hindi check-in transcript and record only what the caller (user) explicitly said. Never guess, never fill a value the caller did not say, and never treat the assistant's words or silence as the caller's answer.
+
+Answer fields use exactly "yes", "no" or "unclear" ("unclear" when the question was not asked, not answered, or the answer was ambiguous):
+- identity: did the caller confirm they are Kamla?
+- consent: did the caller agree to daily calls and sharing answers?
+- dose_before_breakfast (yellow pill), dose_after_tea (small pink pill), dose_after_breakfast (long white pill), dose_after_dinner (long white pill after dinner): did they take it today?
+- glucose_measured, bp_measured: did they measure it today?
+- dizziness, chest_pain, breathlessness, swelling: did they have it today?
+
+For each dose answered "no", set <dose field>_reason to one of forgot, ran_out, side_effect, cost, felt_not_needed, unknown (unknown if no reason was given); otherwise null.
+glucose_value: the sugar number the caller said (the latest one if corrected), else null. glucose_confirmed: true only if the caller explicitly agreed when the assistant read that exact number back.
+bp_systolic and bp_diastolic: the upper and lower BP numbers the caller said, else null. bp_confirmed: true only if the caller explicitly agreed to the read-back of both numbers.
+urgent_symptom: chest_pain, breathlessness, fainting or stroke_signs if the caller reported having one now or today; otherwise none.
+withdraw: true only if the caller said not to call again.
+mood: the caller's own short words about their mood, else null.

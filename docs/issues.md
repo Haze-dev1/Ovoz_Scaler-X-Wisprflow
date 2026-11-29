@@ -1,5 +1,7 @@
 # GitHub implementation backlog
 
+Provider update (2026-11-29): Eigi replaces the direct Plivo/Pipecat path for #13/#14. See [current Eigi implementation and acceptance](eigi-integration.md); the original issue titles below retain their historical wording.
+
 These are small work items derived from the implementation handoffs. Each live issue contains its problem, bounded scope, acceptance criteria, verification requirements, and dependencies. GitHub owns discussion and open/closed state; [the tracker](tracker.md) owns milestone evidence. Creating these tickets does not start implementation.
 
 All implementation depends on integrating [planning PR #1](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/1) into `development`. Follow [AGENTS.md](../AGENTS.md) for branch, commit, push, PR, merge, and issue completion rules.

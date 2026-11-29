@@ -10,15 +10,24 @@ async function proxy(request: Request, { params }: RouteContext<"/api/[...path]"
   const path = (await params).path;
   const route = path.join("/");
   const post = request.method === "POST";
-  const allowed = post
+  const liveRoute = /^live\/eigi\/(readiness|follow-up|attempts\/[a-f0-9]{32}(?:\/(?:dispatch|reconcile))?|incidents\/[a-f0-9]{32}\/(?:acknowledge|resolve)|tasks\/[a-f0-9]{32}\/complete)$/;
+  const live = liveRoute.test(route);
+  const allowed = live || (post
     ? route === "check-ins" || (path.length === 3 && (checkInPostPath.test(route) || followUpPostPath.test(route)))
     : route === "health" || route === "capabilities" || route === "tasks" || route === "incidents" ||
       (path.length === 2 && route === "patients/kamla-devi") ||
-      route === "check-ins" || (path.length === 2 && checkInPath.test(route));
+      route === "check-ins" || (path.length === 2 && checkInPath.test(route)));
   if (!allowed) {
     return NextResponse.json({ detail: "Not found" }, { status: 404, headers });
   }
   const upstreamHeaders = new Headers();
+  if (live) {
+    const authorization = request.headers.get("authorization");
+    if (!authorization || authorization.length > 512) {
+      return NextResponse.json({ detail: "Operator authentication required" }, { status: 401, headers });
+    }
+    upstreamHeaders.set("authorization", authorization);
+  }
   if (post) {
     const contentType = request.headers.get("content-type");
     if (contentType?.split(";")[0].trim().toLowerCase() !== "application/json") {
@@ -35,9 +44,9 @@ async function proxy(request: Request, { params }: RouteContext<"/api/[...path]"
       headers: upstreamHeaders,
       body: post ? await request.text() : undefined,
       cache: "no-store",
-      signal: AbortSignal.timeout(3000),
+      signal: AbortSignal.timeout(live ? 20000 : 3000),
     });
-    if (response.ok || [403, 404, 409, 422].includes(response.status)) {
+    if (response.ok || [400, 401, 403, 404, 409, 422, 502, 503].includes(response.status)) {
       return NextResponse.json(await response.json(), { status: response.status, headers });
     }
   } catch {

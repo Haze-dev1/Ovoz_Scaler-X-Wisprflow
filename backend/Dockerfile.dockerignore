@@ -1,6 +1,11 @@
 *
 !backend/main.py
 !backend/live_boundary.py
+!backend/eigi_provider.py
+!backend/live_jobs.py
+!backend/live_alerts.py
+!backend/postgres_store.py
+!backend/requirements-postgres.txt
 !backend/records.py
 !backend/record_models.py
 !backend/records.sql
