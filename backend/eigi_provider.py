@@ -472,6 +472,8 @@ def analysis_answer(step, prompts, answers, state):
         return {"kind": value if value in ("yes", "no") else "unclear"}
 
     def number(value):
+        # Eigi returns Optional[int] fields as digit strings, e.g. "120".
+        value = int(value) if isinstance(value, str) and value.strip().isdigit() else value
         return value if isinstance(value, int) and not isinstance(value, bool) and 0 < value <= 999 else None
 
     urgent = answers.get("urgent_symptom")
@@ -524,8 +526,9 @@ def replay_analysis(db, check_in_id, attempt_id, answers):
 
 
 def call_answers(call):
-    analysis = call.get("conversation_analysis")
-    for candidate in (analysis, *(analysis.values() if isinstance(analysis, dict) else ())):
+    analysis = call.get("conversation_analysis")  # Live Eigi: a list holding one dict of fields.
+    nested = analysis.values() if isinstance(analysis, dict) else analysis if isinstance(analysis, list) else ()
+    for candidate in (analysis, *nested):
         if isinstance(candidate, dict) and "identity" in candidate:
             return candidate
     return None

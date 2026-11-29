@@ -24,8 +24,8 @@ EVENING = datetime(2026, 11, 29, 15, 0, tzinfo=UTC)  # 8:30 pm IST: all four dos
 NORMAL = {
     "identity": "yes", "consent": "yes", "withdraw": False, "urgent_symptom": "none",
     "dose_before_breakfast": "yes", "dose_after_tea": "yes", "dose_after_breakfast": "yes", "dose_after_dinner": "yes",
-    "glucose_measured": "yes", "glucose_value": 120, "glucose_confirmed": True,
-    "bp_measured": "yes", "bp_systolic": 130, "bp_diastolic": 80, "bp_confirmed": True,
+    "glucose_measured": "yes", "glucose_value": "120", "glucose_confirmed": True,  # Eigi sends digit strings.
+    "bp_measured": "yes", "bp_systolic": "130", "bp_diastolic": "80", "bp_confirmed": True,
     "dizziness": "no", "chest_pain": "no", "breathlessness": "no", "swelling": "no", "mood": "ठीक है",
 }
 
@@ -51,7 +51,7 @@ class AnalysisReplayTest(unittest.TestCase):
     def reconcile(self, analysis, status="COMPLETED"):
         call = {"conversation_id": "conv-1", "agent_id": AGENT, "conversation_type": "TELEPHONY",
                 "conversation_status": status, "conversation_transcript": [{"role": "user", "content": "हाँ"}],
-                "conversation_analysis": analysis,
+                "conversation_analysis": [analysis] if analysis else analysis,  # Live shape: a one-item list.
                 "conversation_metadata": {"calling_type": "OUTBOUND", "dynamic_variables": {"ovoz_attempt_id": self.attempt}}}
         with patch.object(eigi, "api", return_value=call):
             eigi.reconcile_attempt(self.path, eigi.settings(), self.attempt, "conv-1")

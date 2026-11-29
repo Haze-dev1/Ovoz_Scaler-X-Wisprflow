@@ -24,6 +24,17 @@ Before creating the agent, checked Eigi `list-providers` and `list-voices`, then
 
 These are vendor reference prices, not an Eigi billing quote. Eigi platform, telephony and speech charges are additional and account-specific. The chosen LLM is `GOOGLE/gemini-2.5-flash-lite` at temperature 0.1, STT `DEEPGRAM/nova-2` in `hi`, TTS `SARVAM/bulbul:v3` in `hi` with `ritu`. See [agent configuration](../scripts/eigi-agent.json) and [versioned system prompt](../scripts/eigi-system-prompt.txt). No post-call model analysis is enabled.
 
+## Prompt-only call design (current)
+
+Three real test calls showed the in-call tool loop is too fragile on `gemini-2.5-flash-lite`: Eigi listed the tools and one `start` call succeeded, but the model paraphrased the returned prompt and never sent the identity answer, so the call went silent. The agent now runs without tools:
+
+- The agent's first message is the exact identity greeting, and [the system prompt](../scripts/eigi-system-prompt.txt) carries the same Hindi lines as the synthetic script: identity, consent, four due doses (white pill also after dinner), missed reasons, sugar and BP with read-back, four symptoms, mood and close. On an urgent symptom it stops, asks for help-seeking (including 108) and ends.
+- Post-call analysis `ovoz_checkin_analysis` ([prompt](../scripts/eigi-analysis-prompt.txt)) fills fixed fields: `identity`, `consent`, `withdraw`, `urgent_symptom`, `dose_<time>` and `dose_<time>_reason`, glucose/BP measured, values and `_confirmed`, the four symptoms and `mood`. Eigi returns it as a one-item list with numbers as digit strings.
+- `reconcile` replays those answers through `dialogue.handle_turn` step by step, the same path as the dashboard scenarios. Dose answers are matched by the routine named in each prompt. Missing or ambiguous answers and numbers without an explicit read-back agreement are saved as unclear. If a completed call has no analysis yet, reconcile returns 409; retry a minute later.
+- The Ovoz MCP server stays registered in Studio but switched off for the agent. Tool requests are logged by method, tool, argument names and token length only.
+
+Verified: call 4 on 2026-11-29 (conversation `7a3c087c…`, 2m13s) reconciled to a completed warning check-in with three doses taken, after-dinner Metformin missed (ran out), glucose 120 and BP 130/80 confirmed, and ASHA plus family follow-up created. Red symptoms now reach Ovoz only after the call ends. Eigi kept call recordings even with agent recording off; resolve retention before any real participant. Dispatch still requires the tunnel URL and tool-ready flag although calls no longer use them.
+
 ## Local setup
 
 1. Copy [`.env.example`](../.env.example) to `.env` only if `.env` does not exist. Set `EIGI_API_KEY`; preserve existing secrets. `EIGI_BASE_URL=https://api.eigi.ai` is Eigi's API origin, not Ovoz's callback URL.
