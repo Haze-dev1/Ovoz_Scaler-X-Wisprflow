@@ -36,7 +36,7 @@ Record meaningful repository and product changes under `Development` until a rel
 
 ### Changed
 
-- Replaced optional WhatsApp scope in [issue #17](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/issues/17) with a Telegram bot summary to one user-authorized private chat. Added a private call-review/CLI action, server-only configuration, durable send deduplication and explicit sent/failed/ambiguous states. Existing scenarios remain simulated. A fictional summary was sent and its receipt confirmed by the user; 61 backend tests and no-key production/browser checks passed. [PR #32](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/32)
+- Replaced optional WhatsApp scope in [issue #17](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/issues/17) with a Telegram bot summary to one user-authorized private chat. Added a private call-review/CLI action, server-only configuration, durable send deduplication and explicit sent/failed/ambiguous states. Existing scenarios remain simulated. A fictional summary was sent and its receipt confirmed by the user; 61 backend tests and no-key production/browser checks passed. Independent production-image retest and real frontend/proxy/backend checks passed; the user accepted the frontend and authorized integration. [PR #32](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/32)
 
 - Documented Plivo handoff and acknowledgement evidence, optional Supabase row-access checks, and Twilio WhatsApp delivery versus actual receipt. Added issue-by-issue acceptance and blockers in [Plan 04b](docs/plans/04b-live-follow-up.md); no live capabilities enabled. [PR #24](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/24)
 
