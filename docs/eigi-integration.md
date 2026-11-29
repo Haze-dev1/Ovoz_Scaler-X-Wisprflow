@@ -4,7 +4,7 @@ Eigi is the selected live voice provider. The existing SQLite records, Hindi dia
 
 ## Current evidence
 
-- Created `Ovoz Hindi Check-in`, agent ID `6b0c3d023dc9ee273522b03f`, through Eigi MCP; no number assigned and no call placed.
+- Created `Ovoz Hindi Check-in`, agent ID `6b0c3d023dc9ee273522b03f`, through Eigi MCP. The user subsequently assigned an existing Plivo caller; API readback and private local caller configuration were verified. No call placed.
 - Verified the application API key can read this agent. Eigi account access does not establish calling-route readiness.
 - Sent one fictional text probe: without the application tool, the agent returned the configured failure response instead of claiming to save a glucose value. This is not a speech or handset test.
 - Private reservations, durable one-time dispatch claims, bounded provider API requests, authenticated HTTP/MCP observation tools and exact-conversation reconciliation are implemented. Fixture checks cover lost responses/restart, correction/confirmation, immediate red interruption, call termination, isolation and human acknowledgement.

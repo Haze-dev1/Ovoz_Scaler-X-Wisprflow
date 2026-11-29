@@ -139,3 +139,5 @@ The integrated no-key demo passed exact-candidate verification. Live calls, clin
 | 2026-11-29 | Eigi no-key restart | Restarted backend/frontend with `--env-file /dev/null`; health passed and capabilities reported `key not set`. Restored local Eigi configuration afterward. Private ingress stayed isolated from the public demo. | No `.env` values or connection credentials committed. |
 
 | 2026-11-29 | Eigi review checkpoint | Published [draft PR #29](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/29) into development. Compact MCP schema follows Google function-calling guidance while the backend retains strict observation validation. | Eigi Studio assignment and actual handset acceptance remain open. No merge performed. |
+
+| 2026-11-29 | Eigi caller assignment | User assigned an existing Plivo caller in Studio. Verified the assignment via Eigi API, synced it into ignored local configuration and restarted backend/ingress successfully. | Observation tool is not assigned/verified; Chrome native interaction became unavailable while navigating. Tool-ready gate stays off. No recipient authorization or call requested. |
