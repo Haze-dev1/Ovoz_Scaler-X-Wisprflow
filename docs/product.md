@@ -83,7 +83,7 @@ Use durable event IDs and unique actions so retries, repeated clicks, or duplica
 
 ## Delivery and technical direction
 
-Use Next.js for the dashboard and FastAPI/Python for records, deterministic dialogue state, rules, and scheduling. Run local SQLite in demo mode with a named Docker volume. Add optional Supabase persistence/realtime and Pipecat live audio only after the complete local path works. The proposed live chain is Plivo, Sarvam STT/TTS, Pipecat Flows, and a configurable dialogue model. Pin versions verified at implementation time; old source model names are unverified.
+Use Next.js for the dashboard and FastAPI/Python for records, deterministic dialogue state, rules, and scheduling. Run local SQLite in demo mode with a named Docker volume. Add optional Supabase persistence/realtime and Pipecat live audio only after the complete local path works. The proposed live chain is Plivo, Sarvam STT/TTS, Pipecat core with Ovoz's shared dialogue, and a configurable conversation model. See [Plan 4](plans/04-live-voice-integrations.md#speech-and-package-selection) for the offline-checked candidates; account access is not verified.
 
 Default to synthetic contacts and simulated messages. Missing live credentials show `key not set` without blocking startup. Secrets remain server-side. Live calls and WhatsApp messages require explicit authorization for the actual recipients. Live webhooks need provider authentication, event deduplication, and validated payloads. Store no raw recordings by default, and avoid real health data in the public demo.
 

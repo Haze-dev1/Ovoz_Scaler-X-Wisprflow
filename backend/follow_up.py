@@ -1,4 +1,4 @@
-"""Persist synthetic routing decisions without dispatching recipient work."""
+"""Persist routing decisions; only demo actions are queued for simulation."""
 
 import json
 from datetime import datetime, timedelta
@@ -29,11 +29,13 @@ def enqueue_action(db, check_in, role, purpose, at, *, incident_id=None, payload
     key = f'{incident_id or check_in["id"]}:{role}:{purpose}'
     db.execute('''INSERT INTO recipient_actions
         (action_key, check_in_id, patient_id, incident_id, recipient_role, purpose, mode, status, created_at, updated_at, payload)
-        VALUES (?, ?, ?, ?, ?, ?, 'demo', 'created', ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, 'created', ?, ?, ?)
         ON CONFLICT(action_key) DO UPDATE SET payload = excluded.payload, updated_at = excluded.updated_at
         WHERE recipient_actions.status = 'created' AND recipient_actions.payload != excluded.payload''',
-        (key, check_in['id'], check_in['patient_id'], incident_id, role, purpose, at, at, json.dumps(payload or {})))
-    enqueue(db, 'action', f'action:{key}', check_in['id'], at, incident_id=incident_id, action_key=key)
+        (key, check_in['id'], check_in['patient_id'], incident_id, role, purpose, check_in['mode'], at, at,
+         json.dumps(payload or {})))
+    if check_in['mode'] == 'demo':
+        enqueue(db, 'action', f'action:{key}', check_in['id'], at, incident_id=incident_id, action_key=key)
 
 
 def cancel_unsent(db, at, *, incident_id=None, patient_id=None):
@@ -57,8 +59,8 @@ def missing_readings(db, detail):
     current = detail.local_date.isoformat()
     rows = db.execute('''SELECT c.local_date, max(c.ended_at IS NOT NULL), max(r.confirmation_event_id IS NOT NULL)
         FROM check_ins c LEFT JOIN readings r ON r.check_in_id = c.id
-        WHERE c.patient_id = ? AND c.mode = 'demo' AND c.origin != 'scenario' AND c.local_date IN (?, ?)
-        GROUP BY c.local_date''', (detail.patient_id, previous, current))
+        WHERE c.patient_id = ? AND c.mode = ? AND c.origin != 'scenario' AND c.local_date IN (?, ?)
+        GROUP BY c.local_date''', (detail.patient_id, detail.mode, previous, current))
     days = {day: (ended, confirmed) for day, ended, confirmed in rows}
     return 2 if days.get(previous) == (1, 0) and days.get(current) == (1, 0) else 0
 
@@ -95,7 +97,8 @@ def write_incident(db, detail, check_in, evidence, now, accelerated):
             created_at, handoff_state, acknowledgement_due_at) VALUES (?, ?, ?, ?, ?, 'created', ?)''',
             (incident_id, detail.id, next(iter(evidence)), json.dumps(reasons), at, deadline))
         enqueue_action(db, check_in, 'doctor', HANDOFF, at, incident_id=incident_id)
-        enqueue(db, 'deadline', f'deadline:{incident_id}', detail.id, deadline, incident_id=incident_id)
+        if detail.mode == 'demo':
+            enqueue(db, 'deadline', f'deadline:{incident_id}', detail.id, deadline, incident_id=incident_id)
     elif reasons != previous:
         db.execute('UPDATE incidents SET rule_reasons = ? WHERE id = ?', (json.dumps(reasons), incident_id))
     db.executemany('''INSERT INTO incident_evidence (check_in_id, incident_id, event_id, reason)
@@ -104,15 +107,18 @@ def write_incident(db, detail, check_in, evidence, now, accelerated):
     return reasons
 
 
-def route_events(db, check_in_id: str, events: tuple[SavedEvent, ...], *, accelerated: bool) -> bool:
+def route_events(db, check_in_id: str, events: tuple[SavedEvent, ...], *, accelerated: bool,
+                 mode: records.Mode = 'demo') -> bool:
     if not any(isinstance(event.payload, (CallOutcome, Confirmation, Consent, Dose, FollowUp, Mood, Reading, Symptom))
                for event in events):
         return False
-    check_in = records.check_in_row(db, check_in_id)
-    consent = records.patient_row(db, check_in['patient_id'])['consent_state']
+    check_in = records.check_in_row(db, check_in_id, mode=mode)
+    consent = records.patient_row(db, check_in['patient_id'], mode=mode)['consent_state']
+    if mode == 'live' and consent != 'granted':
+        return False
     if consent in OPTED_OUT or check_in['outcome'] == 'refused':
         return False
-    detail = records.read_check_in(db, check_in_id)
+    detail = records.read_check_in(db, check_in_id, mode=mode)
     confirmed = {r.kind: r for r in detail.readings if r.state == 'confirmed'}
     bp, glucose = confirmed.get('bp'), confirmed.get('glucose')
     symptom_events = {}

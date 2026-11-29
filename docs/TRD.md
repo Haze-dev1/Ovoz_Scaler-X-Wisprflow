@@ -151,7 +151,7 @@ Implemented routes and exact models are available from backend `GET /openapi.jso
 
 Repeated matching idempotency keys return the original result. Reusing a key with incompatible payload returns 409. Missing records return 404; invalid payloads return 422 or the framework's documented validation response. Authentication and authorization failures use 401/403 as appropriate. Provider failures return a safe error code/message and request ID, with no stack trace or credential value. A failed provider action remains persisted for inspection.
 
-Live media endpoints and callback payloads must follow verified provider documentation; this document does not invent a media wire protocol. Server-side scheduled events use the same validated application handlers without making artificial HTTP calls to themselves.
+[Plan 4](plans/04-live-voice-integrations.md#plivo-contract) selects bidirectional Plivo WSS, 8 kHz G.711 μ-law, and V3 HTTP/upgrade verification. The optional backend HTTP boundary reserves and reconciles transport attempts. The offline media adapter validates the upgrade signature and the first frame against the answered attempt before claiming one stream. No WebSocket route, outbound dispatcher or live speech pipeline is registered. Server-side scheduled events use the same validated application handlers without making artificial HTTP calls to themselves.
 
 ## Dialogue and rule execution
 
@@ -185,7 +185,7 @@ Use an injectable clock for verification so 30-minute retries and 15-minute dead
 
 The Uvicorn lifespan runs one synthetic worker. It creates eligible daily work at or after 09:00 local on the current date and claims persisted call, deadline, and action jobs in a write transaction. A 30-second lease and claim generation fence stale workers after restart. The simulation transaction rechecks cancellation, consent, active-call status, and lease ownership before applying an outcome; no provider is called. Autonomous calls simulate `no_answer` rather than inventing patient replies. Attempt numbering and retry times survive midnight and restarts. Active attempts, patient opt-outs, and duplicate creation/event keys cannot start a second call.
 
-Timeout and acknowledgement are serialized with `BEGIN IMMEDIATE`. Timeout queues ASHA then family in saved sequence. Acknowledgement stops a pending or claimed deadline and cancels only unsent fallback actions, including leased actions; already simulated or attempted outcomes stay in the audit. Simulated handoff changes handoff state only; it is never acknowledgement. Refusal or withdrawal also cancels a patient's unsent calls, recipient actions, and deadlines without erasing historical records. Live operation and provider recovery/reconciliation are not implemented here.
+Timeout and acknowledgement are serialized with `BEGIN IMMEDIATE`. Timeout queues ASHA then family in saved sequence. Acknowledgement stops a pending or claimed deadline and cancels only unsent fallback actions, including leased actions; already simulated or attempted outcomes stay in the audit. Simulated handoff changes handoff state only; it is never acknowledgement. Refusal or withdrawal also cancels a patient's unsent calls, recipient actions, and deadlines without erasing historical records. The demo worker never claims live work. The offline adapter writes `live` action intents and the normal incident deadline but does not enqueue live action, deadline or retry jobs. A provider hangup changes transport phase only; explicit media disconnect records a partial clinical attempt when applicable.
 
 ## Security and provider boundaries
 
@@ -194,6 +194,8 @@ The no-key public demo contains synthetic records only. Its mutations must be co
 Enabling live data requires an authenticated operator boundary and authorization on each patient/task/incident operation. Derive the actor from the trusted session or service identity, never a caller-supplied role string. Use framework-supported sessions/authentication when that scope is implemented. Cookie-based mutations require CSRF protection. A private test setup must still authenticate control endpoints and restrict outbound recipients; public live deployment is outside this hackathon scope.
 
 Validate destinations against an explicit authorized allowlist. Authenticate callbacks using verified provider signatures and expected URL/body semantics; validate size and shape before applying state. Replay suppression complements signature verification. Limit live call-creation requests and use timeouts. Keep media transport controls separate from public demo routes.
+
+Opt-in private startup adds `plivo_intents`, `plivo_nonces` and `plivo_streams` in shared SQLite. Reservations reuse the shared records, and signed callbacks bind provider IDs without redialing or changing clinical state. Stream authorization is one-shot and durable; an inconclusive claim stays held. Default demo APIs, including dialogue, still read/write only synthetic records. See [the reconciliation acceptance matrix](plans/04-live-voice-integrations.md#crash-held-attempt-reconciliation-acceptance-matrix) for pending operator and provider evidence.
 
 Secrets stay server-side. Render transcript/notes as inert text; keep same-origin browser requests and avoid wildcard credentialed CORS. Redact logs and errors; store no raw recordings by default. Do not put real health records, contacts, or credentials in Git, screenshots, or tracker evidence. Real-data retention/deletion policy is unresolved and must be settled before enrolling patients.
 
@@ -215,7 +217,7 @@ No benchmark result is claimed yet. Target synthetic event-to-visible-action lat
 
 ## Open implementation decisions
 
-Real provider APIs/model availability, caller ID/KYC, live transport settings, approved spoken emergency wording, operator authentication, and real-data retention remain unverified or pending. Track evidence and blockers in [the tracker](tracker.md). Missing provider access may block live-call verification but must not block the key-free build.
+Account/model access, handset caller ID/KYC, authenticated public ingress, live emergency wording, per-operator audit identity and real-data retention remain unverified or pending. [Plan 4](plans/04-live-voice-integrations.md) records public contracts and offline package checks; Pipecat core reuses Ovoz's shared dialogue instead of Pipecat Flows. Track evidence and blockers in [the tracker](tracker.md). Missing provider access may block live-call verification but must not block the key-free build.
 
 ## Maintenance
 
