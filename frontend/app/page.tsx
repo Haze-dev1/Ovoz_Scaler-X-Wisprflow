@@ -34,6 +34,7 @@ function Workspace({ patient }: { patient: Patient }) {
 
   return <>
     <ScenarioControls patientId={patient.id} timezone={patient.timezone} refresh={refresh} onSaved={(next) => { select(next); refresh(); }} />
+    <p className="meta"><a href="/live">Review live check-ins</a> · Operator access required</p>
     <div className="work-areas">
       <FollowUp patient={patient} detail={saved} {...{ revision, refresh, select }} />
       <CheckInRecord patientId={patient.id} timezone={patient.timezone} {...{ list, detail, id, select }} source={selection?.source} />

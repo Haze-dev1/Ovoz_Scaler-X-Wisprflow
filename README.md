@@ -51,3 +51,7 @@ The backend is not published on the host. It stores SQLite at `/data/ovoz.sqlite
 Plan 1 verifies the entry screen and persistence; [Plan 5](docs/plans/05-submission-verification.md) verifies the complete submission, including scenario outcomes.
 
 The submission must contain roughly 300 or more lines of original application code written during the hackathon. Documentation, generated files, copied skills, and starter templates are not evidence of that requirement.
+
+## Eigi voice integration
+
+Eigi is the selected live provider. Start with [the Eigi setup and acceptance guide](docs/eigi-integration.md) and [`.env.example`](.env.example). The default app stays key-free. The optional `live` Compose profile starts a restricted ingress for an HTTPS tunnel; private records remain on the local backend. The [operator workspace](http://localhost:3000/live) reviews live role-play calls using an in-memory operator token. No automated real call or message is enabled.

@@ -13,6 +13,7 @@ from fastapi import FastAPI, Header, HTTPException, Query
 from fastapi.responses import JSONResponse
 
 import dialogue
+import eigi_provider
 import follow_up
 import jobs
 import live_boundary
@@ -52,6 +53,8 @@ def routing_hook() -> records.OnEvents:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     records.initialize(DATABASE_PATH)
+    eigi_provider.initialize(DATABASE_PATH)
+    app.state.eigi_db = DATABASE_PATH
     async with live_boundary.lifespan(app, DATABASE_PATH):
         stop = asyncio.Event()
         task = None
@@ -67,6 +70,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title='Ovoz', lifespan=lifespan)
 app.include_router(live_boundary.router)
+app.include_router(eigi_provider.router)
 
 
 @app.exception_handler(sqlite3.OperationalError)
@@ -84,7 +88,7 @@ def health():
 
 @app.get('/api/capabilities')
 def capabilities():
-    return {'mode': 'demo', 'live': {'available': False, 'reason': app.state.live_reason}}
+    return {'mode': 'demo', 'live': eigi_provider.readiness()}
 
 
 @app.get('/api/patients/{patient_id}', responses=NOT_FOUND)

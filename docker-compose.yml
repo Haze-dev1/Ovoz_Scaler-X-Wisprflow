@@ -11,8 +11,21 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
-    environment:
+    environment: &backend-env
       OVOZ_DEMO_ACK_ACCELERATED: ${OVOZ_DEMO_ACK_ACCELERATED:-0}
+      EIGI_BASE_URL: ${EIGI_BASE_URL:-https://api.eigi.ai}
+      EIGI_API_KEY: ${EIGI_API_KEY:-}
+      EIGI_AGENT_ID: ${EIGI_AGENT_ID:-}
+      OVOZ_EIGI_ENABLED: ${OVOZ_EIGI_ENABLED:-0}
+      OVOZ_OPERATOR_TOKEN: ${OVOZ_OPERATOR_TOKEN:-}
+      OVOZ_EIGI_TOOL_TOKEN: ${OVOZ_EIGI_TOOL_TOKEN:-}
+      OVOZ_EIGI_TOOL_READY: ${OVOZ_EIGI_TOOL_READY:-0}
+      OVOZ_PUBLIC_BASE_URL: ${OVOZ_PUBLIC_BASE_URL:-}
+      OVOZ_LIVE_ALLOWLIST: ${OVOZ_LIVE_ALLOWLIST:-}
+      EIGI_TELEPHONY_PROVIDER: ${EIGI_TELEPHONY_PROVIDER:-PLIVO}
+      EIGI_FROM_NUMBER: ${EIGI_FROM_NUMBER:-}
+    ports:
+      - "127.0.0.1:8000:8000"
     volumes:
       - sqlite:/data
     healthcheck:
@@ -20,5 +33,19 @@ services:
       interval: 5s
       timeout: 3s
       retries: 5
+  eigi-ingress:
+    profiles: [live]
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: [python, -m, uvicorn, eigi_provider:ingress, --host, 0.0.0.0, --port, "8001", --no-access-log]
+    environment: *backend-env
+    ports:
+      - "127.0.0.1:8001:8001"
+    volumes:
+      - sqlite:/data
+    depends_on:
+      backend:
+        condition: service_healthy
 volumes:
   sqlite:

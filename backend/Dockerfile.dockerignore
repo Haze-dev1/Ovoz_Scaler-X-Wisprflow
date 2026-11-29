@@ -1,6 +1,7 @@
 *
 !backend/main.py
 !backend/live_boundary.py
+!backend/eigi_provider.py
 !backend/records.py
 !backend/record_models.py
 !backend/records.sql

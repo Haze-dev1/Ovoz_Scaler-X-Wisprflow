@@ -1,5 +1,7 @@
 # Live voice · provider boundary and handset call
 
+**Provider change (2026-11-29):** Eigi is now selected for live voice. Follow the [Eigi integration contract](../eigi-integration.md) for current implementation/setup and remaining acceptance. Direct Plivo/Pipecat sections below describe the previous offline checkpoint, not the active provider path.
+
 Follow the [shared implementation instructions](README.md). The offline checkpoint for #13 and #14 landed in [PR #23](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/23). Use focused follow-up PRs into `development` for provider readiness (#13) and the handset path (#14).
 
 ## Gates and deliverables

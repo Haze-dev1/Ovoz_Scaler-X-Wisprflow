@@ -6,6 +6,10 @@ updated: 2026-11-28
 ---
 # Technical requirements
 
+## Eigi migration — 2026-11-29
+
+Eigi replaces the direct Plivo/Pipecat speech chain as the selected live provider. The [Eigi integration contract](eigi-integration.md) supersedes legacy provider-specific sections below; shared data, dialogue and routing requirements still apply. In-call observations use authenticated HTTP/MCP into the shared transaction. Private operator reservation/dispatch claims are durable before network I/O; ambiguous dispatch stays held. Reconciliation fetches exact Eigi conversation evidence and never imports a transcript as confirmed clinical data. The public ingress exposes only provider tool routes. The operator view is `/live`; its token stays in memory and the backend rechecks authorization. Application credentials remain server-side. Live scheduling, recipient delivery and transfer remain disabled until acceptance is observed.
+
 ## Status and authority
 
 The [submission checklist](submission-checklist.md) records clean-checkout evidence for the exact integrated no-key runtime. It does not establish live-provider readiness.

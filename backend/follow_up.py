@@ -179,10 +179,10 @@ def route_events(db, check_in_id: str, events: tuple[SavedEvent, ...], *, accele
     return False
 
 
-def visible_incidents(db, incident_id=None) -> list[Incident]:
+def visible_incidents(db, incident_id=None, *, mode='demo') -> list[Incident]:
     rows = db.execute('''SELECT i.* FROM incidents i JOIN check_ins c ON c.id = i.check_in_id
-        JOIN demo_patients p ON p.id = c.patient_id WHERE c.mode = 'demo' AND p.synthetic = 1
-        AND (? IS NULL OR i.id = ?) ORDER BY i.created_at DESC, i.id''', (incident_id, incident_id))
+        JOIN demo_patients p ON p.id = c.patient_id WHERE c.mode = ? AND p.synthetic = ?
+        AND (? IS NULL OR i.id = ?) ORDER BY i.created_at DESC, i.id''', (mode, mode == 'demo', incident_id, incident_id))
     incidents = []
     for row in rows:
         data = dict(row)
@@ -197,15 +197,15 @@ def visible_incidents(db, incident_id=None) -> list[Incident]:
     return incidents
 
 
-def tasks(db, task_id=None) -> list[FollowUpTask]:
+def tasks(db, task_id=None, *, mode='demo') -> list[FollowUpTask]:
     return [FollowUpTask(**dict(row)) for row in db.execute('''SELECT t.* FROM asha_tasks t
         JOIN check_ins c ON c.id = t.check_in_id JOIN demo_patients p ON p.id = c.patient_id
-        WHERE c.mode = 'demo' AND p.synthetic = 1 AND (? IS NULL OR t.id = ?)
-        ORDER BY t.created_at DESC, t.id''', (task_id, task_id))]
+        WHERE c.mode = ? AND p.synthetic = ? AND (? IS NULL OR t.id = ?)
+        ORDER BY t.created_at DESC, t.id''', (mode, mode == 'demo', task_id, task_id))]
 
 
-def complete_task(db, task_id, note, now) -> FollowUpTask:
-    visible = tasks(db, task_id)
+def complete_task(db, task_id, note, now, *, mode='demo', actor='demo-asha') -> FollowUpTask:
+    visible = tasks(db, task_id, mode=mode)
     if not visible:
         raise HTTPException(404, 'Demo task not found')
     task = visible[0]
@@ -215,33 +215,33 @@ def complete_task(db, task_id, note, now) -> FollowUpTask:
         return task
     at = records.utc_text(now)
     db.execute('''UPDATE asha_tasks SET state = 'completed', completed_at = ?, updated_at = ?,
-        completed_by = 'demo-asha', completion_note = ? WHERE id = ?''', (at, at, note, task_id))
-    return tasks(db, task_id)[0]
+        completed_by = ?, completion_note = ? WHERE id = ?''', (at, at, actor, note, task_id))
+    return tasks(db, task_id, mode=mode)[0]
 
 
-def acknowledge(db, incident_id, now) -> Incident:
-    if not visible_incidents(db, incident_id):
+def acknowledge(db, incident_id, now, *, mode='demo', actor='demo-doctor') -> Incident:
+    if not visible_incidents(db, incident_id, mode=mode):
         raise HTTPException(404, 'Demo incident not found')
     at = records.utc_text(now)
     db.execute('''INSERT INTO incident_events (id, incident_id, kind, actor, method, occurred_at)
-        VALUES (?, ?, 'acknowledged', 'demo-doctor', 'dashboard', ?) ON CONFLICT(incident_id, kind) DO NOTHING''',
-        (uuid4().hex, incident_id, at))
+        VALUES (?, ?, 'acknowledged', ?, 'dashboard', ?) ON CONFLICT(incident_id, kind) DO NOTHING''',
+        (uuid4().hex, incident_id, actor, at))
     db.execute('''UPDATE due_jobs SET state = 'cancelled', lease_until = NULL, outcome = 'acknowledged'
         WHERE incident_id = ? AND kind = 'deadline' AND state IN ('pending', 'claimed')''', (incident_id,))
     cancel_unsent(db, at, incident_id=incident_id)
-    return visible_incidents(db, incident_id)[0]
+    return visible_incidents(db, incident_id, mode=mode)[0]
 
 
-def resolve(db, incident_id, now) -> Incident:
-    visible = visible_incidents(db, incident_id)
+def resolve(db, incident_id, now, *, mode='demo', actor='demo-doctor') -> Incident:
+    visible = visible_incidents(db, incident_id, mode=mode)
     if not visible:
         raise HTTPException(404, 'Demo incident not found')
     if visible[0].acknowledgement is None:
         raise HTTPException(409, 'Acknowledge this incident before resolving it')
     db.execute('''INSERT INTO incident_events (id, incident_id, kind, actor, method, occurred_at)
-        VALUES (?, ?, 'resolved', 'demo-doctor', 'dashboard', ?) ON CONFLICT(incident_id, kind) DO NOTHING''',
-        (uuid4().hex, incident_id, records.utc_text(now)))
-    return visible_incidents(db, incident_id)[0]
+        VALUES (?, ?, 'resolved', ?, 'dashboard', ?) ON CONFLICT(incident_id, kind) DO NOTHING''',
+        (uuid4().hex, incident_id, actor, records.utc_text(now)))
+    return visible_incidents(db, incident_id, mode=mode)[0]
 
 
 def expire_incident(db, incident_id, check_in, at):
