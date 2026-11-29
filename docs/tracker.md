@@ -1,7 +1,7 @@
 ---
 project: Ovoz
 doc: tracker
-updated: 2026-11-28
+updated: 2026-11-29
 ---
 # Implementation tracker
 
@@ -24,7 +24,7 @@ Keep [the TRD](TRD.md) aligned with technical changes and add a concise entry un
 | M1 | [Key-free foundation](plans/01-key-free-foundation.md) | completed | [PR #20](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/20) merged at `7e7a07ee4ef5c5ec7374b3efe2fed59ae286628a`; independent coordinator verification recorded below | Foundation dependencies #2/#3 cleared |
 | M2 | [Records, dialogue, rules](plans/02-records-dialogue-rules.md) | completed | PRs #25, #22 and [#21](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/21) integrated; coordinator acceptance recorded below | Use the integrated rules and deadlines for dashboard acceptance |
 | M3 | [Dashboard scenarios](plans/03-dashboard-scenarios.md) | completed | [PR #19](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/19) merged at `2339a178d1805ede92aee91cffe9be7d5735e5b1`; all three scenarios independently verified | Preserve key-free behavior; live dashboard evidence is separate |
-| M4 | [Live voice](plans/04-live-voice-integrations.md) | in_progress | [Draft PR #23](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/23): offline signed media/shared routing and crash-held recovery verified; no provider or handset evidence | Verify ingress and dispatch separately and review an authorized handset record in the shared dashboard |
+| M4 | [Live voice](plans/04-live-voice-integrations.md) and [live follow-up](plans/04b-live-follow-up.md) | in_progress | [PR #23](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/23) merged the offline provider checkpoint. [PR #24](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/24) defines acceptance for #15–#17. | Verify live ingress, dispatch and an authorized handset call before dependent follow-up work. |
 | M5 | [Submission verification](plans/05-submission-verification.md) | completed | [Exact-candidate verification and authored-code proof](submission-checklist.md) | Recheck any future release candidate; `main` promotion requires separate approval |
 
 ## GitHub work items
@@ -72,6 +72,12 @@ Use [the issue backlog](issues.md) for small topic tickets and dependency order.
 - [ ] Handoff, acknowledgement, messaging, and hosted storage each verified or explicitly pending.
 - [ ] Key-free startup and synthetic scenarios still pass.
 
+| Follow-up | Status | Implementation gate | External evidence still missing |
+| --- | --- | --- | --- |
+| #15 doctor transfer and acknowledgement | blocked | #10 is merged. #14 live handset/media evidence is pending. | Signed Plivo leg outcomes and authorized incident acknowledgement; approved wording and role-play participants required |
+| #16 optional Supabase | blocked | #6 is merged. #13 live authorization and a demonstrated hosting need are pending. | Approved hosted environment and scoped read/write proof; no schema or hosted access yet |
+| #17 optional WhatsApp | blocked | #9 is merged. #13 live authorization and webhook readiness are pending. | Authorized sandbox/recipient, valid free-form window, signed callback and actual handset receipt |
+
 ### M5: Submission verification
 
 - [x] Fresh-checkout Compose startup and main screen observed with no keys.
@@ -117,3 +123,6 @@ The integrated no-key demo passed exact-candidate verification. Live calls, clin
 | 2026-11-29 | M4 / PR #23 integration review | Reconciled the changelog and tracker against development `d430fcc`; reviewed the offline checkpoint against Plan 4. Thirty-one backend checks passed with in-process FastAPI HTTP requests and app-lifespan restarts. A separate active live fixture verified 404 for all three public demo record endpoints. Compose configuration passed without `.env`. | Docker engine access was denied. Production-image browser replays, optional provider SDK fixtures on this candidate, and the live handset gates remain pending. |
 | 2026-11-29 | M4 / PR #23 browser acceptance | Fresh no-`.env` Compose build of `c370755` reached healthy frontend and backend. Browser on port 3000 showed Ovoz, Ready and key not set. Normal saved its family preview without an incident or task. Ran out saved its warning, ASHA completion note and family preview. Chest pain with confirmed BP 190/110 saved one red, partial check-in and separate doctor acknowledgement and resolution. All three history entries and both follow-up actions survived page reload. | Browser acceptance used synthetic data. Container-restart readback and the optional SDK suite on this candidate remain unverified. No actual provider call or message was made. |
 | 2026-11-29 | M4 / PR #23 final verification | Candidate `3dedac7` passed 30 production backend tests and nine offline Plivo/Pipecat tests. The health endpoint returned 503 during restart and recovered to ready. The three synthetic check-ins, ASHA task and doctor incident matched their pre-restart API snapshots byte for byte. | Live provider access, media ingress, handset calls and live-dashboard acceptance are still pending under Plan 4. |
+| 2026-11-28 | M4 / #15–#17 | Reviewed official Plivo, Supabase and Twilio documentation and OWASP audit guidance. Recorded fixture expectations and the separate real-evidence gates in [Plan 04b](plans/04b-live-follow-up.md). | Documentation only. No fixtures executed, runtime changed, providers provisioned, credentials used, or calls/messages made. Wait for merged prerequisites and applicable external authorization. |
+| 2026-11-28 | M4 / draft checkpoint | Opened [PR #24](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/24) into `development`. Initial head `8bd4f1d9220562a24af61301b37c0df0238fd0b8`: `git diff --check` passed, and `python3` verified 41 local links/anchors and all 12 open acceptance IDs. GitHub reported no checks. | Prerequisites still outstanding at checkpoint; no runtime, fixtures, or external tests run. The PR carries the current head and check results. |
+| 2026-11-29 | M4 / PR #24 integration review | Reconciled Plan 04b, the TRD, the tracker and the Development changelog with the merged offline provider checkpoint. Checked 60 local Markdown links and anchors and all 12 unchecked acceptance criteria. The diff against development contains four Markdown files and no app, dependency or Compose changes. | #15–#17 remain open. The existing key-free build and browser evidence applies to the identical runtime. No new live tests were run. |
