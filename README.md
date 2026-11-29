@@ -55,3 +55,5 @@ The submission must contain roughly 300 or more lines of original application co
 ## Eigi voice integration
 
 Eigi is the selected live provider. Start with [the Eigi setup and acceptance guide](docs/eigi-integration.md) and [`.env.example`](.env.example). The default app stays key-free. The optional `live` Compose profile starts a restricted ingress for an HTTPS tunnel; private records remain on the local backend. The [operator workspace](http://localhost:3000/live) reviews live role-play calls using an in-memory operator token. No automated real call or message is enabled.
+
+Telegram prototype summaries are available in [PR #32](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/32) through the private call-review workspace; see [setup and observed receipt](docs/eigi-integration.md#telegram-prototype-summary-17--pr-32). Sending is opt-in and separate from the synthetic scenario buttons.

@@ -34,6 +34,7 @@ def main():
             "read",
             "dispatch",
             "reconcile",
+            "telegram",
         ],
     )
     parser.add_argument("identifier", nargs="?")

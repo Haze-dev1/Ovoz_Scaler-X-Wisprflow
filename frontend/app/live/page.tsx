@@ -15,6 +15,7 @@ export default function LiveWorkspace() {
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("Enter your operator token and the saved attempt ID to review a call.");
   const [busy, setBusy] = useState(false);
+  const [telegram, setTelegram] = useState("");
 
   async function request<T>(path: string, post = false, body: object = {}): Promise<T> {
     const response = await fetch(`/api/live/eigi/${path}`, {
@@ -36,6 +37,8 @@ export default function LiveWorkspace() {
       request<Detail>(`attempts/${attempt}`), request<{ incidents: Incident[]; tasks: Visit[] }>("follow-up"),
     ]);
     setRecord(detail);
+    const notice = detail.actions.find((action) => action.purpose === "telegram_summary");
+    setTelegram(notice ? notice.provider_id ? "Sent to Telegram. Recipient receipt is not verified." : notice.status === "failed" ? "Telegram rejected the send. Check configuration; it will not resend automatically." : "Telegram outcome is uncertain. Check your chat before any further action; this send will not retry." : "");
     setIncidents(followUp.incidents.filter((incident) => incident.check_in_id === detail.id));
     setVisits(followUp.tasks.filter((visit) => visit.check_in_id === detail.id));
   }
@@ -54,6 +57,18 @@ export default function LiveWorkspace() {
     } finally { setBusy(false); }
   }
 
+  async function sendTelegram() {
+    if (busy) return;
+    setBusy(true);
+    setTelegram("Sending saved summary…");
+    try {
+      await request(`attempts/${attempt}/telegram`, true);
+      await load();
+    } catch (error) {
+      setTelegram(error instanceof Error ? error.message : "Telegram outcome is uncertain. Reload before trying again.");
+    } finally { setBusy(false); }
+  }
+
   return <>
     <header className="masthead"><div className="shell masthead-inner">
       <div className="identity"><a className="wordmark" href="/">Ovoz</a><span>Care team</span></div>
@@ -63,7 +78,7 @@ export default function LiveWorkspace() {
     <main id="main" className="shell workspace" tabIndex={-1}>
       <section className="surface" aria-labelledby="live-title">
         <h1 id="live-title">Review a live check-in</h1>
-        <p className="muted">Authorized Kamla role-play calls only. Follow-up actions are recorded; external delivery is not enabled.</p>
+        <p className="muted">Authorized Kamla role-play calls only. Follow-up actions are recorded. Telegram sends only when you choose the action below; doctor transfer remains separate.</p>
         <form className="operator-form" onSubmit={(event) => { event.preventDefault(); void act(); }}>
           <label>Operator token<input type="password" autoComplete="off" value={token} required
             onChange={(event) => { setToken(event.target.value); setRecord(null); setIncidents([]); }} /></label>
@@ -85,6 +100,10 @@ export default function LiveWorkspace() {
             <strong>{label(reading.kind)} · {label(reading.state)}</strong>
             <p>{reading.candidate.value ?? [reading.candidate.systolic, reading.candidate.diastolic].map((value) => value ?? "?").join(" / ")} {reading.candidate.unit}</p>
           </li>)}</ul>
+          <h3>Telegram summary</h3>
+          <p className="meta">Send this fictional check-in to your configured private Telegram chat. This does not notify or acknowledge a doctor.</p>
+          <button className="button secondary" type="button" disabled={busy || !record.ended_at || record.actions.some((action) => action.purpose === "telegram_summary")} onClick={() => void sendTelegram()}>Send summary to Telegram</button>
+          <p role="status" aria-live="polite" className="meta">{telegram}</p>
           <h3>Due doses</h3><ul className="rows">{record.doses.map((dose) => <li key={dose.id}>{dose.medicine} · {label(dose.response?.status ?? "unanswered")}{dose.response?.reason && ` · ${label(dose.response.reason)}`}</li>)}</ul>
         </section>
         <section className="surface" aria-labelledby="incident-title"><h2 id="incident-title">Doctor follow-up</h2>
