@@ -113,3 +113,31 @@ The user requested clearer differentiation, supplied three team roles, asked for
 The differentiators are an interface that does not require a patient screen, pills described by colour and routine, reported reasons for missed doses, explicit reading confirmation and different follow-up views for family/ASHA/doctor. The team uses only the user-supplied names and roles. The real-call guide now has a full-width callout and lime action below scenario controls. The requested long warning block is removed from the guide; backend behavior is unchanged. Dris and anti-slop were used for the copy; the skill’s independent verifier reported no missed patterns or unsupported copy claims.
 
 Production Compose/Next.js/TypeScript passed for this refinement. Chrome verified the new hero, all three names and exact supplied roles, homepage layouts at 1440/768/390/320px, the 48px real-call action and its guide anchor, removed explanation block, preserved receipt image, zero page errors and zero POSTs. Updated the committed homepage/workspace screenshots. The backend runtime did not change, so the earlier 67-test result was not rerun. The first browser harness incorrectly waited for an enabled Telegram button while reviewing an existing selected record; it was changed to wait for the saved record instead.
+
+## Direction contract: family hook and Potpie frame
+
+**Thesis:** Speak to an adult child who hears “I am fine” but still worries about medicine doses and regular readings. The user chose an entirely English headline. Show a specific call-to-follow-up story immediately below it.
+
+**Own-world:** Potpie-inspired warm white, deep green and lime. Continuous outer rails, faint ruled/perspective lines around the hero, registration marks and rectilinear product panels. Keep records on solid readable surfaces.
+
+**Story:** A familiar reassurance leaves practical questions. A Hindi call records doses, reasons and confirmed readings; family and care workers see the context for follow-up. The prototype does not track clinic appointments.
+
+**First viewport:** Compact framed navigation; centred emotional hook and concrete product description; primary sample CTA; one three-lane sample window showing conversation, saved facts and a human task.
+
+**Form:** The user pinned Potpie as visual authority. Keep the team, guide, sample scenarios and Telegram receipt/send behavior. Compact workspace utilities so scenario controls and saved evidence share the first desktop view.
+
+**Finish:** Verify the complete page and no-key scenario flow at desktop/mobile widths, preserve reduced motion, update screenshots and PR #34. No external calls/messages during verification.
+
+### Family-frame verification and final review
+
+The implemented hero uses the user’s parent/child motivation and an English headline: “I’m fine” leaves a lot unanswered. Subhead: Ovoz checks in by phone in Hindi about medicines, sugar and BP, showing what was reported and what needs follow-up. The user-pinned Potpie linework is expressed as continuous rails, a faint ruled/perspective plane and registered product-window corners. The static sample uses actual Ran out fixture values. The independent copy verifier identified “A person follows up” as implying completed action; it was changed to “A task for the care team.”
+
+Final no-key production Compose/TypeScript and Chrome acceptance passed: all three real synthetic replays, lost-response recovery, saved ASHA/doctor actions, history/source links, reload, connection recovery, private invalid-token/sign-out, guide content, four routes at 1440/768/390/320px and no page errors. The saved-record heading appears at 733px in the 1440×1000 desktop check. Hero/Telegram/real-call anchors, receipt loading, reduced-motion behavior and disabled no-key sending passed. A first visual check exposed a margin-collapsed body that let the hidden skip-link background peek into view; flow-root corrected it and keyboard/hidden-state checks passed. Removed obsolete call-scene/full-width role-play styles. No backend runtime change or new external call/message.
+
+The user then requested Devansh’s full role and a better clinician note. The note is a left-aligned split responsibility panel with a stethoscope icon, separate Ovoz/clinician rows and restrained green surface. The team now displays Forward Deployed Engineer @ eigi.ai. Current visual rules are recorded in [DESIGN.md](../DESIGN.md). Verdict: the requested frame, English hook, evidence hierarchy and responsive behavior are implemented; human acceptance remains pending on PR #34. Screenshot provenance: Chrome production captures with fictional sample data, no generated clinical imagery.
+
+### Local-language homepage presentation
+
+The user asked the homepage to say local language and show Hindi, Telugu and Kannada. A client-only button group switches the conversation text, with native language labels, language attributes and announced panel updates. The headline remains English. The primary action says Try the Hindi prototype; the examples explicitly distinguish that prototype from Telugu/Kannada previews. No runtime language/provider behavior changes. Two scoped Noto fonts and their OFL licenses are self-hosted so the native scripts do not rely on the viewer’s installed fonts or external requests. Sources: [Telugu font](https://github.com/google/fonts/tree/main/ofl/notosanstelugu), [Kannada font](https://github.com/google/fonts/tree/main/ofl/notosanskannada). Native phrases are illustrative translations of the same missed-dose example, not clinically reviewed call scripts.
+
+Current production build/TypeScript passed. Chrome verified keyboard selection and native-script text/font families for all three examples at 1440/768/390/320px, with no horizontal overflow, page errors, POSTs or external requests. The full Devansh role and two-row clinician panel passed at those widths too. [Telugu preview](../evidence/language-preview-telugu.png) and [Kannada preview](../evidence/language-preview-kannada.png) are Chrome captures of illustrative text, not proof of provider calls. The independent copy verifier reported no remaining unsupported-language/human-action claims. No backend changes or extra runtime dependencies were added.

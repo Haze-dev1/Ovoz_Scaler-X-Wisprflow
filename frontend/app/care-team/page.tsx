@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowRight, ClipboardCheck } from "lucide-react";
+import { ArrowRight, ClipboardCheck, Phone } from "lucide-react";
 import { SiteHeader, SiteFooter } from "../site-header";
 import { CheckInRecord, checkInId, historyLimit, read, useRecordRead, type Detail, type Summary } from "../check-in-record";
 import { FollowUp } from "../follow-up";
@@ -40,11 +40,10 @@ function Workspace({ patient, telegram }: { patient: Patient; telegram: Telegram
     {saved && <section className={`outcome-strip ${saved.severity ?? ""}`} aria-labelledby="saved-outcome-title">
       <ClipboardCheck aria-hidden="true" /><div><h2 id="saved-outcome-title">{saved.severity === "red" ? "Urgent incident recorded" : saved.severity === "warning" ? "A follow-up is needed" : saved.severity === "normal" ? "Check-in complete" : "Check-in in progress"}</h2><p>{saved.severity === "red" ? "Review the doctor incident below. Acknowledgement and resolution are separate actions." : saved.severity === "warning" ? "Review the ASHA visit task and the family summary below." : saved.severity === "normal" ? "Review the confirmed answers and saved family summary below." : "Answers appear as the scenario is saved."}</p></div><a href="#record">View record <ArrowRight aria-hidden="true" /></a>
     </section>}
-    <TelegramDemo detail={saved} capability={telegram} refresh={refresh} />
-    <div className="workspace-heading"><h2>From conversation to care</h2><p className="meta">Saved records and simulated care-team actions</p></div>
+    <div className="workspace-heading"><h2>Saved result and follow-up</h2><p className="meta">Saved records and simulated care-team actions</p></div>
     <div className="work-areas" id="follow-up">
       <FollowUp patient={patient} detail={saved} {...{ revision, refresh, select }} />
-      <CheckInRecord patientId={patient.id} timezone={patient.timezone} {...{ list, detail, id, select }} source={selection?.source} />
+      <div className="record-column"><CheckInRecord patientId={patient.id} timezone={patient.timezone} {...{ list, detail, id, select }} source={selection?.source} /><TelegramDemo detail={saved} capability={telegram} refresh={refresh} /></div>
     </div>
   </>;
 }
@@ -83,12 +82,12 @@ export default function CareTeam() {
     <>
       <SiteHeader active="demo" />
       <main id="main" className="shell workspace" tabIndex={-1}>
-        <div className="page-intro"><div><h1>Make the next step visible.</h1><p>Choose a day in Kamla’s life. See what was said, what was saved, and who follows up.</p></div><a className="text-link" href="/instructions">Follow the recording guide <ArrowRight aria-hidden="true" /></a></div>
+        <div className="page-intro"><div><h1>Demo workspace</h1><p>Choose a scenario. Inspect the saved answers and next step.</p></div><div className="workspace-utilities"><a href="#sample-telegram">Telegram summary</a><a className="button accent" href="/instructions#live-roleplay"><Phone aria-hidden="true" /> Role-play a real call <ArrowRight aria-hidden="true" /></a></div></div>
         <section className="surface patient-strip" aria-labelledby="patient-title">
           <div>
             <h2 id="patient-title">{patient ? patient.name : "Patient profile"}</h2>
             <p className="muted">{patient ? `${patient.age} years · ${patient.location}` : "Synthetic profile not loaded"}</p>
-            <p className="meta">Hindi voice check-ins · Synthetic data only</p>
+            <p className="meta">Fictional patient · Hindi</p>
           </div>
           <div className="connection">
             <div role="status" aria-atomic="true">

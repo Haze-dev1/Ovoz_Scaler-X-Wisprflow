@@ -45,7 +45,7 @@ export function TelegramDemo({ detail, capability, refresh }: {
     } finally { lock.current = false; setBusy(false); refresh(); }
   }
 
-  return <section className="telegram-demo" aria-labelledby="telegram-demo-title">
+  return <section id="sample-telegram" className="telegram-demo" aria-labelledby="telegram-demo-title">
     <div><h2 id="telegram-demo-title"><Send aria-hidden="true" /> Show Telegram working</h2>
       <p>Send this sample’s saved summary to the configured private chat, then show the message in Telegram. No operator token or attempt ID needed.</p>
       <a href="/instructions#telegram-delivery">See the previous receipt and recording steps</a>

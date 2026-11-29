@@ -107,3 +107,7 @@ The source proposes a later six-month, 300-patient pilot with adherence, reach, 
 ## Telegram presentation option
 
 A presenter can explicitly send the selected finished fictional scenario summary to the server-configured authorized private Telegram chat. This sample action requires no live operator/attempt details and is disabled by default. Scenario replay never sends automatically. The guide also displays the user-provided receipt from a previous fictional test; it is evidence of that previous receipt, not of a fresh message. Real-call review stays private.
+
+## Homepage language illustrations
+
+The homepage uses local-language positioning and offers Hindi, Telugu and Kannada conversation previews. These are illustrative text examples. The implemented dialogue fixtures and live-call prototype remain Hindi; multilingual STT, TTS, provider prompts and backend dialogue are not introduced by this presentation change. The primary action names the Hindi prototype explicitly.

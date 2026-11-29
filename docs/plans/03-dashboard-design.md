@@ -1,5 +1,7 @@
 # Ovoz care-team dashboard design (#4)
 
+This file preserves the initial dashboard checkpoint. See [current frontend design](../DESIGN.md) and [recording experience](06-demo-experience.md) for the user-selected Potpie frame and later presentation changes.
+
 **Operate · `/` · proposal for review.** A Hindi phone check-in becomes a saved record and, when needed, a person’s next action. The signature interaction is **Follow the reason**: a reason in a task or incident links to its saved source in the check-in, identified by speaker, time, and evidence label. A new action appears as soon as saved state is read; it must never wait for the transcript to finish. This is a one-patient demo workspace, not a clinical decision tool, a production role console, or an interface Kamla uses.
 
 ## Tasks and proof
