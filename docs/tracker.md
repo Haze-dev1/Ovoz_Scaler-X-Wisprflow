@@ -137,3 +137,5 @@ The integrated no-key demo passed exact-candidate verification. Live calls, clin
 | 2026-11-29 | Eigi production checks | The same 38 backend checks passed inside the production Python 3.13 image with tests mounted read-only and a temporary HTTP client. Docker builds, TypeScript compilation, Ruff, compile checks and changed-document links passed. | Test client was added only in the disposable test container. No live handset or remote CI pass claimed. |
 
 | 2026-11-29 | Eigi no-key restart | Restarted backend/frontend with `--env-file /dev/null`; health passed and capabilities reported `key not set`. Restored local Eigi configuration afterward. Private ingress stayed isolated from the public demo. | No `.env` values or connection credentials committed. |
+
+| 2026-11-29 | Eigi review checkpoint | Published [draft PR #29](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/29) into development. Compact MCP schema follows Google function-calling guidance while the backend retains strict observation validation. | Eigi Studio assignment and actual handset acceptance remain open. No merge performed. |

@@ -6,7 +6,7 @@ Record meaningful repository and product changes under `Development` until a rel
 
 ### Added
 
-- Added Eigi configuration, researched budget Hindi agent/prompt, authenticated in-call HTTP/MCP observations, durable dispatch claims, exact-conversation reconciliation, restricted ingress and private operator review/acknowledgement. Existing synthetic scenarios remain key-free. Live tool assignment, handset behavior and external delivery remain unverified. See [integration guide](docs/eigi-integration.md).
+- Added Eigi configuration, researched budget Hindi agent/prompt, authenticated in-call HTTP/MCP observations, durable dispatch claims, exact-conversation reconciliation, restricted ingress and private operator review/acknowledgement. Existing synthetic scenarios remain key-free. Live tool assignment, handset behavior and external delivery remain unverified. See [integration guide](docs/eigi-integration.md) and [PR #29](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/29).
 
 - Added a private Plivo readiness command that checks account access and the configured account number through read-only requests. Reports contain only status labels. [Issue #13](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/issues/13)
 

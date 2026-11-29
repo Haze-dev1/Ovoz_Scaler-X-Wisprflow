@@ -340,6 +340,58 @@ class ToolTurn(Model):
     observation: dialogue.Observation
 
 
+def tool_schema():
+    # Keep the model-facing schema small; the discriminated server model still
+    # enforces the exact fields for each observation before any record changes.
+    schema = ToolTurn.model_json_schema()
+    schema.pop("$defs", None)
+    schema["properties"]["observation"] = {
+        "type": "object",
+        "required": ["kind"],
+        "additionalProperties": False,
+        "properties": {
+            "kind": {
+                "type": "string",
+                "enum": [
+                    "start",
+                    "yes",
+                    "no",
+                    "unclear",
+                    "withdraw",
+                    "disconnect",
+                    "missed_reason",
+                    "glucose",
+                    "bp",
+                    "red_symptom",
+                    "mood",
+                    "medical_question",
+                ],
+            },
+            "reason": {
+                "type": "string",
+                "enum": [
+                    "forgot",
+                    "ran_out",
+                    "side_effect",
+                    "cost",
+                    "felt_not_needed",
+                    "unknown",
+                ],
+            },
+            "value": {"type": "integer", "minimum": 1, "maximum": 999},
+            "systolic": {"type": "integer", "minimum": 1, "maximum": 999},
+            "diastolic": {"type": "integer", "minimum": 1, "maximum": 999},
+            "symptom": {
+                "type": "string",
+                "enum": ["chest_pain", "breathlessness", "fainting", "stroke_signs"],
+            },
+            "report": {"type": "string", "maxLength": 500},
+            "context": {"type": "string", "maxLength": 500},
+        },
+    }
+    return schema
+
+
 @public_router.post("/observe")
 def observe(request: Request, turn: ToolTurn):
     config = authenticate(request, "tool")
@@ -534,7 +586,7 @@ async def mcp(request: Request):
                 {
                     "name": "ovoz_observe",
                     "description": "Submit one explicit patient answer to the authorized Ovoz call. Speak the returned prompts, retain turn_id and wait for the next answer. Never invent confirmation.",
-                    "inputSchema": ToolTurn.model_json_schema(),
+                    "inputSchema": tool_schema(),
                 }
             ]
         }

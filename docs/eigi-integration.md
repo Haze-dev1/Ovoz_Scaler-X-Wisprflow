@@ -16,6 +16,7 @@ Eigi is the selected live voice provider. The existing SQLite records, Hindi dia
 Before creating the agent, checked Eigi `list-providers` and `list-voices`, then read:
 
 - [Eigi prompting guide](https://docs.eigi.ai/essentials/prompting-guide): short speech, one question at a time, explicit waiting, branching and tool failure behavior.
+- [Google function calling](https://ai.google.dev/gemini-api/docs/function-calling): compact tool schemas reduce input-token overhead and avoid excessive union branching. The MCP schema is compact; the backend still validates every discriminated observation strictly.
 - [Google prompt design strategies](https://ai.google.dev/gemini-api/docs/prompting-strategies): explicit constraints, consistent structure, examples and iterative tests.
 - [Gemini 2.5 Flash-Lite model](https://ai.google.dev/gemini-api/docs/models/gemini-2.5-flash-lite) and [pricing](https://ai.google.dev/gemini-api/docs/pricing): small, low-cost model; published direct text rates were $0.10 input and $0.40 output per million tokens on review. Google restricts new direct access to older 2.5 models; the Eigi text probe succeeded, but deployment access must still be checked. Never silently upgrade to an expensive model.
 - [Deepgram model/language reference](https://developers.deepgram.com/docs/models-languages-overview): Nova-2 Hindi, also present in Eigi's live catalog. STT has no dialogue system prompt; language and model are configured explicitly.
