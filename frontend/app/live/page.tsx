@@ -112,7 +112,7 @@ export default function LiveWorkspace() {
           <p className="meta">Application-owned dialogue entries, not a complete Eigi audio transcript.</p>
         </section>
       </>}
-      <a href="/">Return to synthetic demo</a>
+      <a href="/care-team">Return to synthetic demo</a>
     </main>
   </>;
 }

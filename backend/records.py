@@ -1,4 +1,5 @@
 import json
+import os
 import sqlite3
 from collections.abc import Callable, Iterator
 from contextlib import closing, contextmanager
@@ -32,6 +33,14 @@ VISIBLE_CHECK_INS = '''FROM check_ins c JOIN demo_patients p ON p.id = c.patient
 
 @contextmanager
 def connection(path: Path, *, write: bool = False, create: bool = False) -> Iterator[sqlite3.Connection]:
+    storage = os.getenv('OVOZ_STORAGE', 'sqlite')
+    if storage == 'supabase':
+        import postgres_store
+        with postgres_store.connection(write=write) as db:
+            yield db
+        return
+    if storage != 'sqlite':
+        raise sqlite3.OperationalError('Unknown storage mode')
     uri = path.resolve().as_uri() + ('?mode=rwc' if create else '?mode=rw' if write else '?mode=ro')
     with closing(sqlite3.connect(uri, uri=True)) as db, db:
         db.row_factory = sqlite3.Row
@@ -72,6 +81,14 @@ def seed(db: sqlite3.Connection) -> None:
 
 
 def initialize(path: Path) -> None:
+    if os.getenv('OVOZ_STORAGE', 'sqlite') == 'supabase':
+        with connection(path, write=True) as db:
+            version = db.execute('PRAGMA user_version').fetchone()[0]
+            if version != SCHEMA_VERSION:
+                raise sqlite3.OperationalError('Hosted schema migration required')
+            if not db.execute('SELECT 1 FROM demo_patients WHERE id=?', (DEMO_PATIENT[0],)).fetchone():
+                seed(db)
+        return
     path.parent.mkdir(parents=True, exist_ok=True)
     with connection(path, write=True, create=True) as db:
         version = db.execute('PRAGMA user_version').fetchone()[0]

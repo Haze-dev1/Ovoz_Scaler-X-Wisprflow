@@ -3,11 +3,13 @@
 import hashlib
 import hmac
 import json
+import logging
 import os
 import re
+import sqlite3
+import time
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
-from functools import partial
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
@@ -21,11 +23,18 @@ from fastapi import APIRouter, FastAPI, HTTPException, Request
 from pydantic import Field
 from record_models import CompleteTask, Key, Model, RecordID
 
+LOG = logging.getLogger("uvicorn.error")
+
 router = APIRouter(prefix="/api/live/eigi")
 public_router = APIRouter(prefix="/api/providers/eigi")
 ID = re.compile(r"[a-f0-9]{24}\Z")
 NUMBER = re.compile(r"\+[1-9][0-9]{6,14}\Z")
-HOOK = partial(follow_up.route_events, mode="live", accelerated=False)
+
+
+def HOOK(db, check_in_id, events):
+    import live_jobs
+
+    return live_jobs.on_events(db, check_in_id, events)
 
 
 def now():
@@ -103,6 +112,8 @@ def destination(patient):
 
 
 def initialize(path):
+    if os.getenv("OVOZ_STORAGE", "sqlite") == "supabase":
+        return  # Hosted DDL is applied explicitly through the versioned schema.
     with records.connection(path, write=True) as db:
         db.execute("""CREATE TABLE IF NOT EXISTS eigi_calls (
             attempt_id TEXT PRIMARY KEY REFERENCES attempts(id), patient_id TEXT NOT NULL,
@@ -274,7 +285,10 @@ def reserve(request: Request, patient_id: Key):
 
 @router.post("/attempts/{attempt_id}/dispatch")
 def dispatch(request: Request, attempt_id: RecordID):
-    config = authenticate(request)
+    return dispatch_attempt(db_path(request), authenticate(request), attempt_id)
+
+
+def dispatch_attempt(path, config, attempt_id):
     public = urlsplit(os.getenv("OVOZ_PUBLIC_BASE_URL", ""))
     if (
         os.getenv("OVOZ_EIGI_TOOL_READY") != "1"
@@ -289,7 +303,7 @@ def dispatch(request: Request, attempt_id: RecordID):
     carrier = os.getenv("EIGI_TELEPHONY_PROVIDER", "PLIVO")
     if carrier not in ("PLIVO", "TWILIO"):
         raise HTTPException(503, "Invalid Eigi telephony provider")
-    with records.connection(db_path(request), write=True) as db:
+    with records.connection(path, write=True) as db:
         row = owned(db, attempt_id, config)
         number = destination(row["patient_id"])
         patient = records.patient_row(db, row["patient_id"], mode="live")
@@ -311,6 +325,7 @@ def dispatch(request: Request, attempt_id: RecordID):
             {
                 "mobile_number": number,
                 "metadata": {
+                    "ovoz_mode": "checkin",
                     "ovoz_attempt_id": attempt_id,
                     "ovoz_session_token": session_token(config, attempt_id),
                 },
@@ -389,6 +404,12 @@ def tool_schema():
             "context": {"type": "string", "maxLength": 500},
         },
     }
+    # Gemini drops calls that fill an anyOf/null field; omit it for start, the server still accepts null.
+    schema["properties"]["after_turn_id"] = {
+        "type": "string",
+        "pattern": "^[0-9a-f]{32}$",
+        "description": "turn_id from the previous ovoz_observe result; omit for start",
+    }
     return schema
 
 
@@ -434,20 +455,98 @@ class Reconcile(Model):
 
 @router.post("/attempts/{attempt_id}/reconcile")
 def reconcile(request: Request, attempt_id: RecordID, body: Reconcile):
-    config = authenticate(request)
-    result = api(config, "conversations/" + body.conversation_id)
+    return reconcile_attempt(
+        db_path(request), authenticate(request), attempt_id, body.conversation_id
+    )
+
+
+# Dose prompts name the routine; the white pill is due twice, so answers are keyed by dose time.
+DOSE_TIMES = {"नाश्ते से पहले": "dose_before_breakfast", "चाय के बाद": "dose_after_tea",
+              "रात के खाने के बाद": "dose_after_dinner", "नाश्ते के बाद": "dose_after_breakfast"}
+REASONS = {"forgot", "ran_out", "side_effect", "cost", "felt_not_needed", "unknown"}
+
+
+def analysis_answer(step, prompts, answers, state):
+    """Map Eigi's post-call analysis to the observation for the current Ovoz step; missing means unclear."""
+    def said(value):
+        return {"kind": value if value in ("yes", "no") else "unclear"}
+
+    def number(value):
+        return value if isinstance(value, int) and not isinstance(value, bool) and 0 < value <= 999 else None
+
+    urgent = answers.get("urgent_symptom")
+    if urgent in dialogue.RED_SYMPTOMS and step not in ("identity", "consent", "red", "red_bp_confirm") and not state.get("red"):
+        state["red"] = True
+        return {"kind": "red_symptom", "symptom": urgent}
+    if answers.get("withdraw") is True and step not in ("identity", "red", "red_bp_confirm"):
+        return {"kind": "withdraw"}
+    if step in ("identity", "consent", "glucose_measured", "bp_measured", *dialogue.SYMPTOM_STEPS):
+        return said(answers.get(step))
+    if step == "dose":
+        state["dose"] = next((key for text, key in DOSE_TIMES.items() if any(text in p for p in prompts)), None)
+        return said(answers.get(state["dose"]))
+    if step == "missed_reason":
+        reason = answers.get(f"{state.get('dose')}_reason")
+        return {"kind": "missed_reason", "reason": reason if reason in REASONS else "unknown"}
+    if step == "glucose_value":
+        value = number(answers.get("glucose_value"))
+        return {"kind": "glucose", "value": value} if value else {"kind": "no"}
+    systolic, diastolic = number(answers.get("bp_systolic")), number(answers.get("bp_diastolic"))
+    if step == "bp_value":
+        return {"kind": "bp", "systolic": systolic, "diastolic": diastolic} if systolic or diastolic else {"kind": "no"}
+    if step in ("glucose_confirm", "bp_confirm", "red_bp_confirm"):
+        # Without an explicit yes the number stays unconfirmed; "no" would re-ask the value in a loop.
+        return {"kind": "yes" if answers.get(step.removeprefix("red_").replace("confirm", "confirmed")) is True else "unclear"}
+    if step == "red" and systolic and diastolic and not state.get("red_bp"):
+        state["red_bp"] = True
+        return {"kind": "bp", "systolic": systolic, "diastolic": diastolic}
+    if step == "mood" and isinstance(answers.get("mood"), str) and answers["mood"].strip():
+        return {"kind": "mood", "report": answers["mood"].strip()[:500]}
+    if step == "mood":
+        return {"kind": "unclear"}
+    return {"kind": "disconnect"}
+
+
+def replay_analysis(db, check_in_id, attempt_id, answers):
+    """Feed post-call answers through the shared dialogue, exactly as a live tool loop would have."""
+    state, turn_id, step, prompts = {}, None, None, []
+    for number in range(80):  # Bounded: each unclear answer is retried at most twice by the dialogue.
+        observation = {"kind": "start"} if turn_id is None else analysis_answer(step, prompts, answers, state)
+        result = dialogue.handle_turn(
+            db, check_in_id,
+            dialogue.Turn(attempt_id=attempt_id, key=f"analysis-{number}", after_turn_id=turn_id, observation=observation),
+            now(), mode="live", on_events=HOOK,
+        )
+        turn_id, step, prompts = result.turn_id, result.step, result.prompts
+        if step == "closed":
+            return
+    raise HTTPException(502, "Call analysis did not close the check-in")
+
+
+def call_answers(call):
+    analysis = call.get("conversation_analysis")
+    for candidate in (analysis, *(analysis.values() if isinstance(analysis, dict) else ())):
+        if isinstance(candidate, dict) and "identity" in candidate:
+            return candidate
+    return None
+
+
+def reconcile_attempt(path, config, attempt_id, conversation_id):
+    result = api(config, "conversations/" + conversation_id)
     call = result.get("data", result)
-    with records.connection(db_path(request), write=True) as db:
+    with records.connection(path, write=True) as db:
         row = owned(db, attempt_id, config)
         metadata = call.get("metadata", call.get("conversation_metadata", {}))
+        # Live Eigi nests these under conversation_metadata (calling_type) and its dynamic_variables (our metadata).
+        variables = metadata.get("dynamic_variables", metadata)
         if (
-            call.get("conversation_id") != body.conversation_id
+            call.get("conversation_id") != conversation_id
             or call.get("agent_id") != row["agent_id"]
             or call.get("conversation_type") != "TELEPHONY"
-            or call.get("calling_type") != "OUTBOUND"
-            or metadata.get("ovoz_attempt_id") != attempt_id
+            or call.get("calling_type", metadata.get("calling_type")) != "OUTBOUND"
+            or variables.get("ovoz_attempt_id") != attempt_id
             or row["phase"] == "reserved"
-            or row["conversation_id"] not in (None, body.conversation_id)
+            or row["conversation_id"] not in (None, conversation_id)
         ):
             raise HTTPException(409, "Conversation does not match this attempt")
         status = call.get("conversation_status")
@@ -456,14 +555,14 @@ def reconcile(request: Request, attempt_id: RecordID, body: Reconcile):
         if row["phase"] == "ended":
             if row["terminal_status"] != status:
                 raise HTTPException(409, "Conflicting terminal provider evidence")
-            return {"state": "ended", "conversation_id": body.conversation_id}
+            return {"state": "ended", "conversation_id": conversation_id}
         db.execute(
             "UPDATE eigi_calls SET conversation_id = ? WHERE attempt_id = ?",
-            (body.conversation_id, attempt_id),
+            (conversation_id, attempt_id),
         )
         db.execute(
             "UPDATE attempts SET provider_call_id = ? WHERE id = ?",
-            (body.conversation_id, attempt_id),
+            (conversation_id, attempt_id),
         )
         if status != "IN_PROGRESS":
             attempt = db.execute(
@@ -489,12 +588,16 @@ def reconcile(request: Request, attempt_id: RecordID, body: Reconcile):
                         mode="live",
                         on_events=HOOK,
                     )
+                elif call_answers(call) is not None:
+                    replay_analysis(db, attempt["check_in_id"], attempt_id, call_answers(call))
+                elif status == "COMPLETED" and call.get("conversation_transcript"):
+                    raise HTTPException(409, "Call analysis not ready; reconcile again in a minute")
                 else:
                     records.append_event(
                         db,
                         attempt["check_in_id"],
                         records.AppendEvent(
-                            source="eigi",
+                            source=records.WORKER_SOURCE,
                             source_event_id="terminal:" + attempt_id,
                             speaker="system",
                             occurred_at=now(),
@@ -513,9 +616,13 @@ def reconcile(request: Request, attempt_id: RecordID, body: Reconcile):
                 "UPDATE eigi_calls SET phase = 'ended', terminal_status = ? WHERE attempt_id = ?",
                 (status, attempt_id),
             )
+        if status != "IN_PROGRESS":
+            import live_jobs
+
+            live_jobs.after_terminal(db, attempt_id, now())
         return {
             "state": "ended" if status != "IN_PROGRESS" else row["phase"],
-            "conversation_id": body.conversation_id,
+            "conversation_id": conversation_id,
         }
 
 
@@ -564,6 +671,7 @@ async def mcp(request: Request):
     if not isinstance(message.get("params", {}), dict):
         raise HTTPException(400, "Invalid JSON-RPC parameters")
     method, identifier = message.get("method"), message.get("id")
+    started, failure = time.monotonic(), None
     if identifier is None:
         from fastapi.responses import Response
 
@@ -587,24 +695,51 @@ async def mcp(request: Request):
                     "name": "ovoz_observe",
                     "description": "Submit one explicit patient answer to the authorized Ovoz call. Speak the returned prompts, retain turn_id and wait for the next answer. Never invent confirmation.",
                     "inputSchema": tool_schema(),
-                }
+                },
+                {
+                    "name": "ovoz_authorize_transfer",
+                    "description": "After an active red interruption, persist and authorize one doctor transfer intent. Call the configured native transfer_call only if allowed is true. This is not a confirmed bridge.",
+                    "inputSchema": TransferRequest.model_json_schema(),
+                },
+                {
+                    "name": "ovoz_alert_receipt",
+                    "description": "For an authorized care-team alert call: record explicit human receipt. Set acknowledge true only for a verified doctor role explicitly acknowledging this incident; receipt alone does not resolve it.",
+                    "inputSchema": AlertReceipt.model_json_schema(),
+                },
             ]
         }
     elif method == "tools/call":
         params = message.get("params", {})
-        if params.get("name") != "ovoz_observe":
+        if params.get("name") not in (
+            "ovoz_observe",
+            "ovoz_authorize_transfer",
+            "ovoz_alert_receipt",
+        ):
             response["error"] = {"code": -32602, "message": "Unknown tool"}
         else:
             from pydantic import ValidationError
 
             try:
-                result = observe(
-                    request, ToolTurn.model_validate(params.get("arguments", {}))
-                )
+                arguments = params.get("arguments", {})
+                if params["name"] == "ovoz_observe":
+                    result = observe(
+                        request, ToolTurn.model_validate(arguments)
+                    ).model_dump()
+                elif params["name"] == "ovoz_authorize_transfer":
+                    result = transfer_intent(
+                        request, TransferRequest.model_validate(arguments)
+                    )
+                else:
+                    result = alert_receipt(
+                        request, AlertReceipt.model_validate(arguments)
+                    )
                 response["result"] = {
-                    "content": [{"type": "text", "text": result.model_dump_json()}]
+                    "content": [
+                        {"type": "text", "text": json.dumps(result, ensure_ascii=False)}
+                    ]
                 }
-            except (HTTPException, ValidationError):
+            except (HTTPException, ValidationError, sqlite3.Error) as error:
+                failure = getattr(error, "detail", None) or type(error).__name__
                 response["result"] = {
                     "isError": True,
                     "content": [
@@ -616,6 +751,14 @@ async def mcp(request: Request):
                 }
     else:
         response["error"] = {"code": -32601, "message": "Method not found"}
+    params = message.get("params", {})
+    arguments = params.get("arguments") if isinstance(params.get("arguments"), dict) else {}
+    # Never log values: argument names and token length only, to see what Eigi substitutes.
+    LOG.warning(
+        "mcp method=%s tool=%s arg_keys=%s token_len=%s failure=%s ms=%d",
+        method, params.get("name"), sorted(arguments), len(str(arguments.get("session_token", ""))),
+        failure, (time.monotonic() - started) * 1000,
+    )
     return response
 
 
@@ -630,6 +773,61 @@ def live_follow_up(request: Request):
         return {
             "incidents": follow_up.visible_incidents(db, mode="live"),
             "tasks": follow_up.tasks(db, mode="live"),
+        }
+
+
+class HandoffReport(Model):
+    outcome: str = Field(pattern=r"^(connected|failed|unanswered)$")
+    evidence: str = Field(min_length=10, max_length=500)
+
+
+@router.post("/incidents/{incident_id}/handoff-report")
+def handoff_report(request: Request, incident_id: RecordID, body: HandoffReport):
+    authenticate(request)
+    key = request.headers.get("idempotency-key", "")
+    if not re.fullmatch(r"[A-Za-z0-9_.:-]{1,100}", key):
+        raise HTTPException(400, "Idempotency-Key is required")
+    with records.connection(db_path(request), write=True) as db:
+        visible = follow_up.visible_incidents(db, incident_id, mode="live")
+        if not visible:
+            raise HTTPException(404, "Incident not found")
+        incident = visible[0]
+        prior = db.execute(
+            "SELECT occurred_at FROM events WHERE check_in_id=? AND source='operator-transfer' AND source_event_id=?",
+            (incident.check_in_id, key),
+        ).fetchone()
+        occurred_at = datetime.fromisoformat(prior["occurred_at"]) if prior else now()
+        event = records.append_event(
+            db,
+            incident.check_in_id,
+            records.AppendEvent(
+                source="operator-transfer",
+                source_event_id=key,
+                speaker="operator",
+                occurred_at=occurred_at,
+                payload={
+                    "type": "utterance",
+                    "text": json.dumps(
+                        {
+                            "outcome": body.outcome,
+                            "evidence": body.evidence,
+                            "actor": "authorized-test-operator",
+                        },
+                        ensure_ascii=False,
+                    ),
+                },
+            ),
+            now(),
+            mode="live",
+        )
+        db.execute(
+            "UPDATE incidents SET handoff_state=? WHERE id=?",
+            ("operator_reported_" + body.outcome, incident_id),
+        )
+        return {
+            "state": "operator_reported_" + body.outcome,
+            "evidence_event_id": event.id,
+            "acknowledged": incident.acknowledgement is not None,
         }
 
 
@@ -653,4 +851,42 @@ def live_task(request: Request, task_id: RecordID, body: CompleteTask):
     with records.connection(db_path(request), write=True) as db:
         return follow_up.complete_task(
             db, task_id, body.note, now(), mode="live", actor="authorized-test-operator"
+        )
+
+
+class TransferRequest(Model):
+    attempt_id: RecordID
+    session_token: str = Field(min_length=64, max_length=64)
+
+
+class AlertReceipt(Model):
+    action_key: Key
+    delivery_token: str = Field(min_length=64, max_length=64)
+    acknowledge: bool = False
+
+
+def transfer_intent(request, body):
+    import live_alerts
+
+    config = authenticate(request, "tool")
+    if not hmac.compare_digest(
+        body.session_token, session_token(config, body.attempt_id)
+    ):
+        raise HTTPException(401, "Invalid call authorization")
+    with records.connection(db_path(request), write=True) as db:
+        return live_alerts.authorize_transfer(db, body.attempt_id, config, now())
+
+
+def alert_receipt(request, body):
+    import live_alerts
+
+    config = authenticate(request, "tool")
+    with records.connection(db_path(request), write=True) as db:
+        return live_alerts.receipt(
+            db,
+            body.action_key,
+            body.delivery_token,
+            config,
+            now(),
+            acknowledge=body.acknowledge,
         )

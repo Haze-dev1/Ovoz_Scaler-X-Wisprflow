@@ -38,14 +38,14 @@ def enqueue_action(db, check_in, role, purpose, at, *, incident_id=None, payload
         enqueue(db, 'action', f'action:{key}', check_in['id'], at, incident_id=incident_id, action_key=key)
 
 
-def cancel_unsent(db, at, *, incident_id=None, patient_id=None):
+def cancel_unsent(db, at, *, incident_id=None, patient_id=None, mode='demo'):
     if incident_id is not None:
         where, args = 'incident_id = ? AND purpose = ?', (incident_id, FALLBACK)
     else:
         where, args = 'patient_id = ?', (patient_id,)
     cancelled = db.execute(f'''UPDATE recipient_actions SET status = 'cancelled', updated_at = ?
-        WHERE mode = 'demo' AND status = 'created' AND {where}
-        RETURNING action_key, incident_id, purpose''', (at, *args)).fetchall()
+        WHERE mode = ? AND status = 'created' AND {where}
+        RETURNING action_key, incident_id, purpose''', (at, mode, *args)).fetchall()
     db.executemany('''UPDATE due_jobs SET state = 'cancelled', lease_until = NULL, outcome = 'cancelled'
         WHERE action_key = ? AND state IN ('pending', 'claimed')''', ((row['action_key'],) for row in cancelled))
     db.executemany("UPDATE incidents SET handoff_state = 'cancelled' WHERE id = ? AND handoff_state = 'created'",
@@ -57,7 +57,7 @@ def missing_readings(db, detail):
         return 0
     previous = (detail.local_date - timedelta(days=1)).isoformat()
     current = detail.local_date.isoformat()
-    rows = db.execute('''SELECT c.local_date, max(c.ended_at IS NOT NULL), max(r.confirmation_event_id IS NOT NULL)
+    rows = db.execute('''SELECT c.local_date, max(c.ended_at IS NOT NULL) AS ended, max(r.confirmation_event_id IS NOT NULL) AS confirmed
         FROM check_ins c LEFT JOIN readings r ON r.check_in_id = c.id
         WHERE c.patient_id = ? AND c.mode = ? AND c.origin != 'scenario' AND c.local_date IN (?, ?)
         GROUP BY c.local_date''', (detail.patient_id, detail.mode, previous, current))
@@ -227,8 +227,8 @@ def acknowledge(db, incident_id, now, *, mode='demo', actor='demo-doctor') -> In
         VALUES (?, ?, 'acknowledged', ?, 'dashboard', ?) ON CONFLICT(incident_id, kind) DO NOTHING''',
         (uuid4().hex, incident_id, actor, at))
     db.execute('''UPDATE due_jobs SET state = 'cancelled', lease_until = NULL, outcome = 'acknowledged'
-        WHERE incident_id = ? AND kind = 'deadline' AND state IN ('pending', 'claimed')''', (incident_id,))
-    cancel_unsent(db, at, incident_id=incident_id)
+        WHERE incident_id = ? AND kind IN ('deadline', 'live-deadline') AND state IN ('pending', 'claimed')''', (incident_id,))
+    cancel_unsent(db, at, incident_id=incident_id, mode=mode)
     return visible_incidents(db, incident_id, mode=mode)[0]
 
 

@@ -1,6 +1,6 @@
 # Eigi integration
 
-Eigi is the selected live voice provider. The existing SQLite records, Hindi dialogue, deterministic rules, synthetic worker and key-free dashboard remain the application core. Legacy Plivo/Pipecat modules are offline historical checkpoints and are not selected by the current Compose configuration.
+Eigi is the selected live voice provider. The shared SQLite/Supabase records, Hindi dialogue, deterministic rules, synthetic worker and key-free dashboard remain the application core. Legacy Plivo/Pipecat modules are offline historical checkpoints and are not selected by the current Compose configuration.
 
 ## Current evidence
 
@@ -28,11 +28,11 @@ These are vendor reference prices, not an Eigi billing quote. Eigi platform, tel
 
 1. Copy [`.env.example`](../.env.example) to `.env` only if `.env` does not exist. Set `EIGI_API_KEY`; preserve existing secrets. `EIGI_BASE_URL=https://api.eigi.ai` is Eigi's API origin, not Ovoz's callback URL.
 2. Generate two different random secrets with `python3 -c 'import secrets; print(secrets.token_urlsafe(32))'` for `OVOZ_OPERATOR_TOKEN` and `OVOZ_EIGI_TOOL_TOKEN`. Keep `.env` private and uncommitted.
-3. Set `OVOZ_EIGI_ENABLED=1`. Keep `OVOZ_EIGI_TOOL_READY=0` until actual discovery/assignment works. No scheduler or background dialer is enabled.
+3. Set `OVOZ_EIGI_ENABLED=1`. Keep `OVOZ_EIGI_TOOL_READY=0` until actual discovery/assignment works. Keep all live automation and transfer flags off for the demo.
 4. Run `docker compose --profile live up --build -d --wait`. Dashboard: port 3000, private backend: loopback 8000, restricted Eigi ingress: loopback 8001. Without the `live` profile or any environment file, the synthetic app still starts normally.
 5. Run `ngrok http 8001 --log=stdout --inspect=false`. Put its HTTPS URL in `OVOZ_PUBLIC_BASE_URL` and recreate the services. Do not tunnel port 8000: it includes private application routes. The public ingress has no docs, demo reads, private operator controls or unsigned lifecycle webhook.
 6. Run `python3 scripts/eigi-operator.py connection`. This writes a private `.data/eigi-mcp-connection.json` with the remote MCP URL and Authorization header. It is git-ignored. Do not include that file in tickets, screenshots or PRs.
-7. In the signed-in Eigi Studio, add an HTTP MCP integration using that private connection file's URL/header; discover and assign only `ovoz_observe` to the Ovoz agent. Its schema is returned by `tools/list`. No public API for assigning server integrations was verified; do not confuse browser/device `client_tools` with a server tool for a telephone call.
+7. In the signed-in Eigi Studio, add an HTTP MCP integration using that private connection file's URL/header; discover `ovoz_observe`, `ovoz_authorize_transfer` and `ovoz_alert_receipt`. Tool assignment is deliberately deferred for this demo; do not connect them until the user requests live wiring. Its schema is returned by `tools/list`. No public API for assigning server integrations was verified; do not confuse browser/device `client_tools` with a server tool for a telephone call.
 8. Verify the assigned tool responds during a fictional test. Only then set `OVOZ_EIGI_TOOL_READY=1` and recreate services. `python3 scripts/eigi-operator.py readiness` checks agent access and reports the local setup flags; it does not prove remote tool assignment or a callable number.
 
 ## Authorized handset test
@@ -51,6 +51,27 @@ The scripted live profile is a **fictional Kamla role-play**. The shared dialogu
 
 Eigi Studio tool assignment and a real authorized speech/call have not been observed. Verify recording/retention settings in the Eigi account before using real participants; Ovoz does not download audio recordings. Caller ID, noise, long pauses, barge-in, transcription accuracy, tool latency and seven-step audio behavior need handset evidence. The tunnel URL alone proves none of those.
 
-Doctor transfer, live deadline dispatch, automated live retry/scheduling, WhatsApp and Supabase remain disabled/unverified. Saved recipient actions are `created`, never labelled delivered. Existing synthetic deadlines/retries and simulated recipient panels remain functional. The private live view records operator acknowledgement and resolution; it does not establish real doctor receipt or clinical validation. Production enrollment, individual clinician authentication and approved emergency wording remain outside this role-play prototype.
+Live scheduling, bounded retries, acknowledgement deadlines, voice-alert outbox and guarded transfer intents are implemented and fixture-tested. External dispatch and Eigi tool assignment remain disabled by user choice. WhatsApp is excluded. Supabase is provisioned and verified as described below. Existing synthetic scenarios and simulated recipient panels remain functional. The private live view records operator acknowledgement and resolution; it does not establish real doctor receipt or clinical validation. Production enrollment, individual clinician authentication and approved emergency wording remain outside this role-play prototype.
 
 Eigi lifecycle webhooks are documented as post-call, multipart events and do not document a signing scheme on the reviewed page. This implementation therefore uses authenticated exact-conversation reconciliation instead of accepting unauthenticated clinical updates. Immediate red handling uses the in-call tool. See [Eigi webhooks](https://docs.eigi.ai/webhooks/introduction) and [tool integrations](https://docs.eigi.ai/features/tools-integrations).
+
+
+## Demo configuration and future live wiring
+
+At the user's request, the main dashboard has a disabled **Start phone check-in · Not connected** option. It has no request handler and cannot place calls. Regular check-ins, external voice alerts and doctor transfers remain off. No patient test call was placed. The updated prompt is published on the existing budget-model agent; the MCP integration form is prepared but unsaved.
+
+The implemented worker persists daily jobs, one initial attempt plus two 30-minute retries, and doctor acknowledgement deadlines. External dispatch requires `OVOZ_LIVE_AUTOMATION_ENABLED=1`, an explicit timezone-aware `OVOZ_LIVE_AUTHORIZED_UNTIL` no more than seven days away, selected `OVOZ_LIVE_SCHEDULE_PATIENTS`, tool-ready flags and per-role destination allowlists. Never enable these as part of the judging demo. An ambiguous provider submission is held for exact-conversation reconciliation rather than redialled.
+
+A red incident queues a doctor handoff and a durable acknowledgement deadline. Expiry records ASHA then family fallback. An acknowledgement cancels unsent timeout work; it does not resolve the incident. The voice-alert path requires explicit spoken receipt before recording delivery, and a separate doctor acknowledgement. Provider call completion alone proves neither. This remains fictional role-play, not clinician authentication.
+
+The native Eigi transfer tool must eventually be configured with the same approved doctor number as the server allowlist. `ovoz_authorize_transfer` only records a request; it cannot prove a bridge. The private `POST /api/live/eigi/incidents/{id}/handoff-report` accepts an operator-reported `connected`, `failed` or `unanswered` outcome plus evidence, with an `Idempotency-Key`. Operator reports remain distinct from provider-confirmed transfer evidence and doctor acknowledgement. No doctor number is configured and the native transfer tool remains off.
+
+## Supabase persistence
+
+Project **ovoz** (`spkhuqrfxhzfecnludjr`) is active in **Mumbai / ap-south-1**, in the existing organization. The local app now uses it as the authoritative store. SQLite remains the default for clean, key-free startup; there is no dual write, automatic data migration or fallback on a hosted connection failure. Existing SQLite history remains in its volume, separate from hosted history.
+
+The private `ovoz` schema contains 19 RLS-enabled tables. The server uses the scoped `ovoz_backend` login without superuser or RLS-bypass rights. Authenticated recipient reads require `recipient_access` membership tied to `auth.uid()`; browser clients cannot mutate records, and anonymous access is denied. No database credentials are sent to the frontend. See [schema](../supabase/schemas/ovoz.sql) and [recipient isolation assertions](../supabase/tests/recipient-isolation.sql).
+
+To configure another environment: apply the schema through a trusted migration workflow, provision its backend login privately, set `OVOZ_STORAGE=supabase`, `OVOZ_WITH_POSTGRES=1` and `OVOZ_DATABASE_URL`, then rebuild. Download the database CA from the project's Database Settings page into `.data/certs/supabase-root.crt`; the ignored directory is mounted read-only. TLS uses `verify-full`. On IPv4-only Docker networks, use the **session pooler** connection string from the project's Connect panel and the scoped role with the project suffix; do not guess the pooler hostname or disable TLS verification. Keep all secrets in `.env`.
+
+Verified hosted evidence: normal, ran-out and red synthetic dialogue scenarios committed through the shared code and survived reopening database connections; transactional recipient-isolation assertions passed; security and health advisors reported no findings. The production container connected through the dashboard-provided IPv4 session pooler with certificate validation, and `/api/health` reported ready with storage `supabase`. Reproduce the scenario check with `scripts/verify-hosted.py` after installing the optional locked requirements; this writes fictional test data to the configured project.

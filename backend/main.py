@@ -17,6 +17,7 @@ import eigi_provider
 import follow_up
 import jobs
 import live_boundary
+import live_jobs
 import records
 from record_models import (
     AppendEvent, CheckInDetail, CheckInSummary, CreateCheckIn, CreatedCheckIn,
@@ -38,8 +39,8 @@ async def run_worker(worker: jobs.Worker, stop: asyncio.Event) -> None:
     while not stop.is_set():
         try:
             await asyncio.to_thread(worker.tick)
-        except (sqlite3.Error, HTTPException):
-            LOG.exception('Synthetic job tick failed')
+        except Exception:  # noqa: BLE001 - an uncaught error would end the task silently and stop all follow-up
+            LOG.exception('Background job tick failed')
         try:
             await asyncio.wait_for(stop.wait(), timeout=1)
         except TimeoutError:
@@ -60,12 +61,14 @@ async def lifespan(app: FastAPI):
         task = None
         if os.environ.get('OVOZ_DEMO_WORKER', '1') == '1':
             task = asyncio.create_task(run_worker(jobs.Worker(DATABASE_PATH, utc_now), stop))
+        live_task = asyncio.create_task(run_worker(live_jobs.Worker(DATABASE_PATH, utc_now), stop))
         try:
             yield
         finally:
+            stop.set()
             if task is not None:
-                stop.set()
                 await task
+            await live_task
 
 
 app = FastAPI(title='Ovoz', lifespan=lifespan)
@@ -83,7 +86,7 @@ def health():
     with records.connection(DATABASE_PATH) as db:
         if not records.ready(db):
             raise HTTPException(503, 'Demo storage not ready')
-    return {'status': 'ready', 'mode': 'demo', 'storage': 'sqlite'}
+    return {'status': 'ready', 'mode': 'demo', 'storage': os.getenv('OVOZ_STORAGE', 'sqlite')}
 
 
 @app.get('/api/capabilities')

@@ -146,3 +146,33 @@ h3 { font-size: 1rem; }
 .operator-form label { display: grid; gap: .375rem; font-weight: 600; }
 .operator-form input { width: 100%; min-height: 44px; padding: .625rem; border: 1px solid var(--control); border-radius: var(--radius); background: var(--paper); color: var(--ink); font: inherit; }
 .operator-form .actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+
+.home { display: grid; gap: 2rem; padding-block: 2.5rem 3rem; }
+.hero { max-width: 46rem; }
+.eyebrow { display: inline-flex; align-items: center; gap: .5rem; color: var(--action); font-weight: 600; font-size: .875rem; }
+.eyebrow svg { width: 1.125rem; height: 1.125rem; flex-shrink: 0; }
+.hero h1 { margin-top: .75rem; font-size: clamp(1.75rem, 4vw, 2.5rem); line-height: 1.15; text-wrap: balance; }
+.lede { margin-top: 1rem; color: var(--muted); font-size: 1.125rem; max-width: 40rem; }
+.entry-grid { display: grid; gap: 1rem; }
+.entry { display: flex; flex-direction: column; gap: .625rem; padding: 1.5rem; background: var(--paper); color: var(--ink); border: 1px solid var(--rule); border-radius: var(--radius); text-decoration: none; transition: border-color 160ms ease-out, box-shadow 160ms ease-out; }
+.entry:hover { border-color: var(--action); box-shadow: 0 6px 20px rgb(24 39 75 / .08); }
+.entry.primary { background: var(--masthead); color: var(--paper); border-color: var(--masthead); }
+.entry.primary p, .entry.primary .entry-tag { color: #c9d3ee; }
+.entry p { color: var(--muted); flex: 1; }
+.entry-tag { font-size: .75rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.entry-cta { display: inline-flex; align-items: center; gap: .375rem; margin-top: .5rem; font-weight: 600; color: var(--action); }
+.entry.primary .entry-cta { color: var(--paper); }
+.entry-cta svg { width: 1.125rem; height: 1.125rem; transition: transform 160ms ease-out; }
+.entry:hover .entry-cta svg { transform: translateX(3px); }
+.steps { display: grid; gap: 1.5rem; border-top: 1px solid var(--rule); padding-top: 2rem; }
+.step svg { width: 1.5rem; height: 1.5rem; color: var(--action); }
+.step h3 { margin-block: .5rem .25rem; }
+.home-note { display: flex; align-items: center; gap: .5rem; }
+.home-note svg { width: 1rem; height: 1rem; flex-shrink: 0; }
+@media (min-width: 48rem) {
+  .entry-grid, .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .entry, .entry-cta svg { transition: none; }
+}
