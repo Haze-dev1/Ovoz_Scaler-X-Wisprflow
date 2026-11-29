@@ -83,9 +83,9 @@ Use durable event IDs and unique actions so retries, repeated clicks, or duplica
 
 ## Delivery and technical direction
 
-Use Next.js for the dashboard and FastAPI/Python for records, deterministic dialogue state, rules, and scheduling. Local SQLite uses a named Docker volume. Eigi is the selected managed voice provider; the backend owns validated observations, reading confirmation and routing. The old direct Plivo/Pipecat adapter remains a historical offline checkpoint. See [Eigi integration](eigi-integration.md) for configuration, prompt research, verification and remaining live acceptance. Supabase and WhatsApp remain optional.
+Use Next.js for the dashboard and FastAPI/Python for records, deterministic dialogue state, rules, and scheduling. Local SQLite uses a named Docker volume. Eigi is the selected managed voice provider; the backend owns validated observations, reading confirmation and routing. The old direct Plivo/Pipecat adapter remains a historical offline checkpoint. See [Eigi integration](eigi-integration.md) for configuration, prompt research, verification and remaining live acceptance. Supabase remains optional. For prototype notifications the user selected a Telegram bot in #17; WhatsApp is deferred.
 
-Default to synthetic contacts and simulated messages. Missing live credentials show `key not set` without blocking startup. Secrets remain server-side. Live calls and WhatsApp messages require explicit authorization for the actual recipients. Live webhooks need provider authentication, event deduplication, and validated payloads. Store no raw recordings by default, and avoid real health data in the public demo.
+Default to synthetic contacts and simulated messages. Missing live credentials show `key not set` without blocking startup. Secrets remain server-side. Live calls and Telegram messages require explicit authorization for the actual recipients. Live webhooks need provider authentication, event deduplication, and validated payloads. Store no raw recordings by default, and avoid real health data in the public demo.
 
 ## Hackathon acceptance
 

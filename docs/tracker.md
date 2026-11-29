@@ -77,7 +77,7 @@ Use [the issue backlog](issues.md) for small topic tickets and dependency order.
 | --- | --- | --- | --- |
 | #15 doctor transfer and acknowledgement | blocked | #10 is merged. #14 live handset/media evidence is pending. | Signed Plivo leg outcomes and authorized incident acknowledgement; approved wording and role-play participants required |
 | #16 optional Supabase | blocked | #6 is merged. #13 live authorization and a demonstrated hosting need are pending. | Approved hosted environment and scoped read/write proof; no schema or hosted access yet |
-| #17 optional WhatsApp | blocked | #9 is merged. #13 live authorization and webhook readiness are pending. | Authorized sandbox/recipient, valid free-form window, signed callback and actual handset receipt |
+| #17 optional Telegram summary | pending | #9/#13 are integrated. User selected Telegram instead of WhatsApp; adapter not implemented. | Private bot token, confirmed authorized chat ID and observed receipt of a fictional summary |
 
 ### M5: Submission verification
 
@@ -149,3 +149,5 @@ The integrated no-key demo passed exact-candidate verification. Live calls, clin
 | 2026-11-29 | Live test suites | `test_eigi`, `test_live_alerts`, `test_live_jobs`: 18 tests passed in a local Python 3.13 venv with `httpx2` added for TestClient. | `httpx2` is not in runtime requirements; add a dev requirements file if these should run in CI |
 
 | 2026-11-29 | Release verification / M5 | User authorized development-to-main promotion conditional on checks. Runtime `7365e0a` passed clean no-key production Compose on isolated port 13039, Next.js/TypeScript, 38 production-image tests, 56 isolated Python tests, Chrome three-scenario actions and exact settled-state readback after full restart. [Commands, harness corrections and limitations](submission-checklist.md#release-verification--2026-11-29). | No CI checks configured; default port 3000 was occupied and not relaunched. Live providers and hosted storage were not exercised; accepted Eigi limitations remain. Promote through a separate release PR with a merge commit. |
+
+| 2026-11-30 | #17 Telegram scope | Replaced the optional WhatsApp implementation plan with a single authorized Telegram private-chat summary for the hackathon prototype. Updated product/user flows, TRD, issue index and Eigi guide; Telegram Bot API contracts reviewed. | Planning only; no adapter, credential read, API request or message sent. Implement with mocked HTTP, then verify receipt using private token/chat configuration. |
