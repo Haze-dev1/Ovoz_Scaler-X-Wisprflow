@@ -83,9 +83,9 @@ Use durable event IDs and unique actions so retries, repeated clicks, or duplica
 
 ## Delivery and technical direction
 
-Use Next.js for the dashboard and FastAPI/Python for records, deterministic dialogue state, rules, and scheduling. Local SQLite uses a named Docker volume. Eigi is the selected managed voice provider; the backend owns validated observations, reading confirmation and routing. The old direct Plivo/Pipecat adapter remains a historical offline checkpoint. See [Eigi integration](eigi-integration.md) for configuration, prompt research, verification and remaining live acceptance. Supabase and WhatsApp remain optional.
+Use Next.js for the dashboard and FastAPI/Python for records, deterministic dialogue state, rules, and scheduling. Local SQLite uses a named Docker volume. Eigi is the selected managed voice provider; the backend owns validated observations, reading confirmation and routing. The old direct Plivo/Pipecat adapter remains a historical offline checkpoint. See [Eigi integration](eigi-integration.md) for configuration, prompt research, verification and remaining live acceptance. Supabase remains optional. For prototype notifications the user selected a Telegram bot in #17; WhatsApp is deferred.
 
-Default to synthetic contacts and simulated messages. Missing live credentials show `key not set` without blocking startup. Secrets remain server-side. Live calls and WhatsApp messages require explicit authorization for the actual recipients. Live webhooks need provider authentication, event deduplication, and validated payloads. Store no raw recordings by default, and avoid real health data in the public demo.
+Default to synthetic contacts and simulated messages. Missing live credentials show `key not set` without blocking startup. Secrets remain server-side. Live calls and Telegram messages require explicit authorization for the actual recipients. Live webhooks need provider authentication, event deduplication, and validated payloads. Store no raw recordings by default, and avoid real health data in the public demo.
 
 ## Hackathon acceptance
 
@@ -103,3 +103,11 @@ Default to synthetic contacts and simulated messages. Missing live credentials s
 For the build, measure clean startup, scenario correctness, time from event to visible action, duplicate suppression, and data survival after restart. Record commands and observed results.
 
 The source proposes a later six-month, 300-patient pilot with adherence, reach, BP-control, and response-time targets. Those are hypotheses. No pilot has run. Self-report can be wrong, and useful alerts require available humans who act on them. Field metrics, deployment approval, clinical thresholds, and response ownership require separate work.
+
+## Telegram presentation option
+
+A presenter can explicitly send the selected finished fictional scenario summary to the server-configured authorized private Telegram chat. This sample action requires no live operator/attempt details and is disabled by default. Scenario replay never sends automatically. The guide also displays the user-provided receipt from a previous fictional test; it is evidence of that previous receipt, not of a fresh message. Real-call review stays private.
+
+## Homepage language illustrations
+
+The homepage uses local-language positioning and offers Hindi, Telugu and Kannada conversation previews. These are illustrative text examples. The implemented dialogue fixtures and live-call prototype remain Hindi; multilingual STT, TTS, provider prompts and backend dialogue are not introduced by this presentation change. The primary action names the Hindi prototype explicitly.

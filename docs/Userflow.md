@@ -65,7 +65,7 @@ Plan 1 implements steps 1–2 and the backend retry state. The scenario and hist
 3. A warning creates or updates Sunita's task with patient, reason, event time, priority, and source check-in. A red incident remains visibly higher priority.
 4. Sunita opens the task, reviews the reason and context, records a short follow-up note, and marks it completed when she has acted. Completion is auditable and does not rewrite the original report.
 5. The doctor panel shows red incidents with evidence, transfer status, acknowledgement state, and elapsed time. Authorized acknowledgement records actor and timestamp. Resolution is a separate human action.
-6. Demo mode displays WhatsApp previews and simulated calls. Live mode reports actual provider attempt/delivery/failure state. A failure remains visible for operator follow-up.
+6. Demo mode displays family-summary previews and simulated calls. Optional Telegram delivery to the user is implemented in PR #32: after an authorized role-play call is saved, the operator chooses Send summary to Telegram in `/live`. Repeated clicks do not resend; WhatsApp is deferred. Live mode reports actual provider attempt/delivery/failure state. A failure remains visible for operator follow-up.
 
 **Success state:** Every action has the correct recipient, reason, provenance, and status; the care team can see unresolved work.
 
@@ -114,9 +114,19 @@ In the synthetic demo, an identified consenting participant may volunteer a full
 2. Verify actual provider APIs, model availability, KYC, reachable callback URLs, and the caller ID on the test handset. Keep the daily scheduler off until test authorization covers it.
 3. Place one call to the allowlisted consenting teammate. Follow UF2 and UF3 through Eigi and Ovoz’s shared application dialogue.
 4. Persist provider IDs and authenticated events. Stream red reports through UF5 immediately, then reconcile partial/final results without duplicate actions.
-5. Use the same rule evaluator and action records as synthetic mode. If WhatsApp recipients have not been authorized, keep messages simulated and label them separately from the live call.
+5. Use the same rule evaluator and action records as synthetic mode. If the Telegram prototype recipient has not been configured and authorized, keep messages simulated and label them separately from the live call.
 6. Record which capabilities were actually observed: audio, number correction, completion, transfer, acknowledgement, and message delivery. Return to demo mode safely.
 
 **Success state:** One real seven-step Hindi call creates the matching record; any untested handoff or message capability remains explicitly unverified.
 
 **Errors:** Provider outage, missing keys, unavailable model, denied microphone if a browser test is added, or failed callback configuration never prevents key-free startup. Preserve partial records and show an actionable integration error without exposing secrets.
+
+## Hackathon recording entry flow
+
+The browser is for the care team, judges and the role-playing operator. Start at the homepage, open Demo workspace and replay Normal, Ran out, then Chest pain + BP 190/110. Scenario descriptions explain expected outcomes; the saved record remains the source of actual state. The Demo guide at `/instructions` explains which follow-up actions to show and provides optional Hindi role-play replies. Existing tasks and incidents remain visible across runs.
+
+Optional live review is separate at `/live`, after operator dispatch and post-call reconciliation. The live guide uses four doses, unlike the three morning sample doses. It does not ask Kamla to read, type or operate a screen. Telegram is sent explicitly after loading the saved live call; doctor transfer is deferred.
+
+### Show Telegram without live-call details
+
+Run a sample scenario and wait for it to finish. If optional sample Telegram sending is configured, choose **Send sample to Telegram** in the care-team workspace, then switch to the configured bot chat to show receipt. No operator token or attempt ID is required for this sample action. Repeated clicks/reloads return the same send result. A new finished sample is needed for a new send, subject to the shared budget. With no configuration, show the historical screenshot under Demo guide → Telegram delivery instead. It does not assert a current-run delivery.

@@ -32,6 +32,7 @@ export type Action = {
   action_key: string; incident_id: string | null; recipient_role: "family" | "asha" | "doctor";
   purpose: string; mode: "demo" | "live"; status: "created" | "simulated" | "attempted" | "delivered" | "failed" | "cancelled";
   failure_reason: string | null;
+  provider_id: string | null;
   payload: {
     outcome?: string; due?: number;
     doses?: { taken: number; missed: number; unclear: number; unanswered: number };
@@ -42,6 +43,7 @@ export type Action = {
 };
 
 export type Detail = Summary & {
+  ended_at: string | null;
   patient_id: string;
   mode: "demo" | "live";
   events: Event[];
@@ -147,13 +149,13 @@ function SavedRecord({ result, retry, patientId, source, clock }: {
           </ul>
         </li>
         <li>
-          <h3>Hindi transcript</h3>
+          <details className="transcript-details"><summary>Hindi transcript <span className="meta">{transcript.length} saved turns</span></summary>
           {transcript.length ? <ol className="transcript">
             {transcript.map(({ id, speaker, payload }) => payload.type === "utterance" && <li id={`event-${id}`} key={id}>
               <strong className="meta">{label(speaker)}</strong>
               <p lang={language(payload.text)}>{payload.text}</p>
             </li>)}
-          </ol> : <p>No saved call turns for this check-in.</p>}
+          </ol> : <p>No saved call turns for this check-in.</p>}</details>
         </li>
       </ul>
     </>

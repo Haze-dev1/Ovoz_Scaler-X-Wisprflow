@@ -10,9 +10,15 @@ async function proxy(request: Request, { params }: RouteContext<"/api/[...path]"
   const path = (await params).path;
   const route = path.join("/");
   const post = request.method === "POST";
-  const liveRoute = /^live\/eigi\/(readiness|follow-up|attempts\/[a-f0-9]{32}(?:\/(?:dispatch|reconcile))?|incidents\/[a-f0-9]{32}\/(?:acknowledge|resolve)|tasks\/[a-f0-9]{32}\/complete)$/;
+  const liveRoute = /^live\/eigi\/(readiness|follow-up|attempts\/[a-f0-9]{32}(?:\/(?:dispatch|reconcile|telegram))?|incidents\/[a-f0-9]{32}\/(?:acknowledge|resolve)|tasks\/[a-f0-9]{32}\/complete)$/;
   const live = liveRoute.test(route);
-  const allowed = live || (post
+  const telegramDemo = post && /^demo\/telegram\/[a-f0-9]{32}$/.test(route);
+  // Standalone Next.js uses its container port in request.url; compare the external host instead.
+  const publicOrigin = `${request.headers.get("x-forwarded-proto") ?? new URL(request.url).protocol.slice(0, -1)}://${request.headers.get("host")}`;
+  if (telegramDemo && request.headers.get("origin") !== publicOrigin) {
+    return NextResponse.json({ detail: "Open the demo page to send a sample" }, { status: 403, headers });
+  }
+  const allowed = live || telegramDemo || (post
     ? route === "check-ins" || (path.length === 3 && (checkInPostPath.test(route) || followUpPostPath.test(route)))
     : route === "health" || route === "capabilities" || route === "tasks" || route === "incidents" ||
       (path.length === 2 && route === "patients/kamla-devi") ||
@@ -44,9 +50,9 @@ async function proxy(request: Request, { params }: RouteContext<"/api/[...path]"
       headers: upstreamHeaders,
       body: post ? await request.text() : undefined,
       cache: "no-store",
-      signal: AbortSignal.timeout(live ? 20000 : 3000),
+      signal: AbortSignal.timeout(live || telegramDemo ? 20000 : 3000),
     });
-    if (response.ok || [400, 401, 403, 404, 409, 422, 502, 503].includes(response.status)) {
+    if (response.ok || [400, 401, 403, 404, 409, 422, 429, 502, 503].includes(response.status)) {
       return NextResponse.json(await response.json(), { status: response.status, headers });
     }
   } catch {

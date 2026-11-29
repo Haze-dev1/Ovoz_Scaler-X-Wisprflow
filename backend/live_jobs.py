@@ -287,7 +287,7 @@ class Worker:
 
         with records.connection(self.path) as db:
             actions = db.execute(
-                "SELECT action_key FROM recipient_actions WHERE mode='live' AND status='created' ORDER BY sequence LIMIT 16"
+                "SELECT action_key FROM recipient_actions WHERE mode='live' AND status='created' AND purpose!='telegram_summary' ORDER BY sequence LIMIT 16"
             ).fetchall()
         for action in actions:
             try:

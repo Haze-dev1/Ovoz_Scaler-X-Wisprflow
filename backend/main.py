@@ -19,10 +19,11 @@ import jobs
 import live_boundary
 import live_jobs
 import records
+import telegram_summary
 from record_models import (
     AppendEvent, CheckInDetail, CheckInSummary, CreateCheckIn, CreatedCheckIn,
     CompleteTask, DialogueCheckpoint, FollowUp, FollowUpTask, Incident, Key, Mode, Patient, RecordID,
-    ResolveIncident, SavedEvent,
+    ResolveIncident, SavedEvent, Model,
 )
 
 DATABASE_PATH = Path(os.environ.get('DATABASE_PATH', '.data/ovoz.sqlite3'))
@@ -91,7 +92,7 @@ def health():
 
 @app.get('/api/capabilities')
 def capabilities():
-    return {'mode': 'demo', 'live': eigi_provider.readiness()}
+    return {'mode': 'demo', 'live': eigi_provider.readiness(), 'telegram_demo': telegram_summary.demo_readiness()}
 
 
 @app.get('/api/patients/{patient_id}', responses=NOT_FOUND)
@@ -176,3 +177,13 @@ def acknowledge_incident(incident_id: RecordID) -> Incident:
 def resolve_incident(incident_id: RecordID, _: ResolveIncident) -> Incident:
     with records.connection(DATABASE_PATH, write=True) as db:
         return follow_up.resolve(db, incident_id, utc_now())
+
+
+class SampleTelegramSend(Model):
+    """The browser may select a sample, never a recipient or message."""
+
+
+@app.post('/api/demo/telegram/{check_in_id}')
+def send_sample_telegram(check_in_id: RecordID, body: SampleTelegramSend):
+    """Send one finished sample to the opted-in server-configured private chat."""
+    return telegram_summary.dispatch_demo(DATABASE_PATH, check_in_id)
