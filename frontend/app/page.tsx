@@ -1,53 +1,43 @@
 import type { Metadata } from "next";
-import { ArrowRight, ClipboardCheck, HeartPulse, PhoneCall, ShieldCheck, Users } from "lucide-react";
+import { ArrowRight, AudioLines, Check, Phone, Users, Activity, ArrowUpRight } from "lucide-react";
+import { SiteHeader, SiteFooter } from "./site-header";
 
-export const metadata: Metadata = { title: "Ovoz | Hindi voice check-ins" };
-
-const steps = [
-  { icon: PhoneCall, title: "A short daily call", text: "One question at a time, in Hindi: doses, sugar, BP and how the day felt." },
-  { icon: ClipboardCheck, title: "Every number confirmed", text: "Readings are read back and saved only after the patient agrees." },
-  { icon: Users, title: "The right person follows up", text: "Family gets a summary, the ASHA worker a visit, the doctor anything urgent." },
-];
+export const metadata: Metadata = { title: "Ovoz | A familiar voice. A connected care team." };
 
 export default function Home() {
   return <>
-    <header className="masthead">
-      <div className="shell masthead-inner">
-        <div className="identity"><a className="wordmark" href="/">Ovoz</a><span>Hindi voice check-ins</span></div>
-      </div>
-    </header>
-    <main id="main" className="shell home">
-      <section className="hero" aria-labelledby="home-title">
-        <p className="eyebrow"><HeartPulse aria-hidden="true" /> For older adults living with diabetes or high blood pressure</p>
-        <h1 id="home-title">A daily check-in call, so no missed dose or high reading goes unnoticed.</h1>
-        <p className="lede">Ovoz records what the patient reports and routes follow-up to their care team. It never diagnoses or changes a prescription.</p>
+    <SiteHeader active="home" />
+    <main id="main" className="home shell" tabIndex={-1}>
+      <section className="home-hero" aria-labelledby="home-title">
+        <h1 id="home-title">A familiar voice.<br /><span>A connected care team.</span></h1>
+        <p className="hero-description">A short Hindi phone call helps older adults share their medicine doses, sugar, BP and symptoms. Ovoz turns their answers into a clear next step for the people who care.</p>
+        <div className="hero-actions"><a className="button accent" href="/care-team">Explore the demo <ArrowRight aria-hidden="true" /></a><a className="button secondary" href="/instructions">How to show it</a></div>
+        <p className="meta">No patient app. No reading or typing. Just a conversation.</p>
       </section>
 
-      <nav className="entry-grid" aria-label="Choose where to start">
-        <a className="entry primary" href="/care-team">
-          <span className="entry-tag">No setup needed</span>
-          <h2>Try a sample check-in</h2>
-          <p>Replay three calls for a fictional patient: a normal day, a medicine that ran out, and chest pain with high BP. See the saved record and follow-up.</p>
-          <span className="entry-cta">Open the care-team view <ArrowRight aria-hidden="true" /></span>
-        </a>
-        <a className="entry" href="/live">
-          <span className="entry-tag">Operator token required</span>
-          <h2>Review a real phone call</h2>
-          <p>Look up an authorized test call by its attempt ID, read the saved dialogue and facts, and acknowledge or resolve any urgent incident.</p>
-          <span className="entry-cta">Open call review <ArrowRight aria-hidden="true" /></span>
-        </a>
-      </nav>
-
-      <section className="steps" aria-labelledby="steps-title">
-        <h2 id="steps-title" className="sr-only">How it works</h2>
-        {steps.map(({ icon: Icon, title, text }) => <div key={title} className="step">
-          <Icon aria-hidden="true" />
-          <h3>{title}</h3>
-          <p className="muted">{text}</p>
-        </div>)}
+      <section className="call-story" aria-label="Illustrative check-in to follow-up">
+        <div className="call-scene">
+          <div className="scene-heading"><span><Phone aria-hidden="true" /> A call to Kamla</span><span className="status normal">Illustrative conversation</span></div>
+          <div className="voice-line" aria-hidden="true">{[12,23,17,36,46,24,56,35,19,41,60,32,22,48,29,16,38,52,25,14,33,20,42,27,12].map((h,i)=><i key={i} style={{height:h}} />)}</div>
+          <p className="speech" lang="hi">“कमला जी, आज सुबह पीली गोली ली थी?”</p>
+          <p className="speech reply" lang="hi">“नहीं, दवा खत्म हो गई है।”</p>
+          <p className="meta">“No, I’ve run out of my medicine.”</p>
+        </div>
+        <div className="story-bridge"><ArrowRight aria-hidden="true" /></div>
+        <div className="story-outcome"><span className="status warning">Needs follow-up</span><h2>An answer becomes<br />a reason to visit.</h2><p>A missed dose and its reason are saved. Sunita, the ASHA worker, gets a follow-up task. Family gets a factual summary.</p><a href="/care-team">See the saved outcome <ArrowUpRight aria-hidden="true" /></a></div>
       </section>
 
-      <p className="meta home-note"><ShieldCheck aria-hidden="true" /> Prototype. Sample data is fictional; no calls or messages are sent from the sample view.</p>
-    </main>
+      <section className="purpose-section" aria-labelledby="purpose-title">
+        <div><h2 id="purpose-title">Care shouldn’t depend<br />on “I’m fine.”</h2><p className="lede">For families living far away, a quick reassurance leaves a lot unsaid. Ovoz makes room for the details, one familiar question at a time.</p><p className="meta">Designed for older Indians living with diabetes or high blood pressure.</p></div>
+        <ol className="how-list">
+          <li><Phone aria-hidden="true" /><div><h3>Ask in Hindi</h3><p>Doses are described by familiar colours and routines. Kamla answers on her phone.</p></div></li>
+          <li><Check aria-hidden="true" /><div><h3>Confirm before saving</h3><p>Spoken readings are read back. Unknown and unmeasured answers stay visible.</p></div></li>
+          <li><Users aria-hidden="true" /><div><h3>Give people a next step</h3><p>A family summary, an ASHA visit task, or an urgent incident for doctor review.</p></div></li>
+        </ol>
+      </section>
+
+      <section className="home-demo" aria-labelledby="demo-title"><div><h2 id="demo-title">One patient. Three days.<br />Three different outcomes.</h2><p>Meet Kamla Devi, 67, our fictional patient in Sitapur. Replay each scenario and watch the care-team view change.</p></div><div className="scenario-preview"><span><Check aria-hidden="true" /> Normal day <b>Family summary</b></span><span><Activity aria-hidden="true" /> Medicine ran out <b>ASHA follow-up</b></span><span><AudioLines aria-hidden="true" /> Chest pain + high BP <b>Urgent incident</b></span><a className="button accent" href="/care-team">Open demo workspace <ArrowRight aria-hidden="true" /></a></div></section>
+      <aside className="scope-note"><h2>A check-in assistant, with people in charge.</h2><p>Ovoz records self-reported information. It never diagnoses or changes a prescription. Sample scenarios simulate follow-up and contact nobody. In the current optional live test, answers are processed after the call; immediate live alerts and doctor transfers are not demonstrated.</p></aside>
+    </main><SiteFooter />
   </>;
 }

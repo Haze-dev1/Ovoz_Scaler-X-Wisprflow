@@ -1,8 +1,13 @@
-import { Phone } from "lucide-react";
+import { Check, PackageOpen, TriangleAlert, ArrowRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 export const scenarioLabels = { normal: "Normal", ran_out: "Ran out", red: "Chest pain + BP 190/110" } as const;
 type Scenario = keyof typeof scenarioLabels;
+const scenarioInfo = {
+  normal: { icon: Check, title: "A normal day", tone: "normal", result: "Family summary", text: "3/3 doses · Sugar 120 · BP 130/80", expectation: "Confirmed readings. No visit task or urgent incident." },
+  ran_out: { icon: PackageOpen, title: "Medicine ran out", tone: "warning", result: "ASHA follow-up", text: "2/3 doses · Sugar 210 · Dizziness", expectation: "A missed dose with a reason, a visit task and a family summary." },
+  red: { icon: TriangleAlert, title: "Chest pain + high BP", tone: "red", result: "Urgent incident", text: "Chest pain · BP 190/110 · Call interrupted", expectation: "One red incident. Acknowledge it, then resolve it separately." },
+} as const;
 type Run = { id: string; scenario: Scenario; date: string };
 type Observation =
   | { kind: "start" | "yes" | "no" | "disconnect" }
@@ -114,17 +119,19 @@ export function ScenarioControls({ patientId, timezone, onSaved, refresh }: {
   }
 
   return <section className="surface scenarios" aria-labelledby="scenario-title">
-    <div className="section-heading">
-      <h2 id="scenario-title">Scenario replay</h2>
-      <button type="button" className="button secondary" disabled aria-describedby="scenario-note"><Phone aria-hidden="true" /> Call now</button>
-    </div>
+    <div className="section-heading"><div><h2 id="scenario-title">Choose a scenario</h2><p className="muted">Run these in order for a complete demo, or jump to any outcome.</p></div><a href="/instructions#sample-scenarios">What should I show?</a></div>
     <div className="scenario-buttons" aria-describedby="scenario-note" role="group" aria-label="Synthetic scenarios">
-      {(Object.keys(scenarioLabels) as Scenario[]).map((scenario) => <button className="button" type="button" key={scenario}
-        disabled={!patientId || !loaded} aria-disabled={running || Boolean(pending && pending.scenario !== scenario)} onClick={() => void start(scenario)}>
-        {pending?.scenario === scenario ? (running ? "Running: " : "Retry: ") : ""}{scenarioLabels[scenario]}
-      </button>)}
+      {(Object.keys(scenarioLabels) as Scenario[]).map((scenario) => {
+        const info = scenarioInfo[scenario]; const Icon = info.icon;
+        return <button className={`scenario-choice ${info.tone}`} type="button" key={scenario} aria-label={`${pending?.scenario === scenario ? (running ? "Running scenario: " : "Retry saved run: ") : "Run scenario: "}${info.title}`} aria-describedby={`scenario-${scenario}-facts scenario-${scenario}-expectation`}
+          disabled={!patientId || !loaded} aria-disabled={running || Boolean(pending && pending.scenario !== scenario)} onClick={() => void start(scenario)}>
+          <span className="scenario-heading"><Icon aria-hidden="true" /><span className={`status ${info.tone}`}>{info.result}</span></span>
+          <strong>{info.title}</strong><span className="scenario-facts" id={`scenario-${scenario}-facts`}>{info.text}</span><span className="scenario-expectation" id={`scenario-${scenario}-expectation`}>{info.expectation}</span>
+          <span className="scenario-run">{pending?.scenario === scenario ? (running ? "Running scenario…" : "Retry saved run") : "Run scenario"}<ArrowRight aria-hidden="true" /></span>
+        </button>;
+      })}
     </div>
-    <p id="scenario-note" className="meta">Synthetic replay only. No real calls or messages are sent.</p>
-    {message && <p role="status" className="meta replay-status">{message}</p>}
+    <div className="scenario-foot"><p id="scenario-note" className="meta">Synthetic replay · No phone calls or messages are sent.</p><a href="/instructions#live-roleplay">Want to role-play a real call?</a></div>
+    <p role="status" aria-atomic="true" className="replay-status">{message || "Ready when you are. Choose a scenario above to begin."}</p>
   </section>;
 }

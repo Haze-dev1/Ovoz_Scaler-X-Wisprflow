@@ -1,5 +1,7 @@
 "use client";
 
+import { SiteHeader, SiteFooter } from "../site-header";
+
 import { useState } from "react";
 import { label, type Detail } from "../check-in-record";
 
@@ -70,14 +72,11 @@ export default function LiveWorkspace() {
   }
 
   return <>
-    <header className="masthead"><div className="shell masthead-inner">
-      <div className="identity"><a className="wordmark" href="/">Ovoz</a><span>Care team</span></div>
-      <span className="mode">Live test · Eigi</span>
-    </div></header>
-    <a className="skip-link" href="#main">Skip to main</a>
+    <SiteHeader active="live" />
     <main id="main" className="shell workspace" tabIndex={-1}>
+      <div className="page-intro"><div><h1>From a real call to a saved record.</h1><p>Private operator review for authorized fictional role-play tests.</p></div><a className="text-link" href="/instructions#live-roleplay">Read the live-call guide →</a></div>
       <section className="surface" aria-labelledby="live-title">
-        <h1 id="live-title">Review a live check-in</h1>
+        <h2 id="live-title">Review a live check-in</h2>
         <p className="muted">Authorized Kamla role-play calls only. Follow-up actions are recorded. Telegram sends only when you choose the action below; doctor transfer remains separate.</p>
         <form className="operator-form" onSubmit={(event) => { event.preventDefault(); void act(); }}>
           <label>Operator token<input type="password" autoComplete="off" value={token} required
@@ -132,6 +131,6 @@ export default function LiveWorkspace() {
         </section>
       </>}
       <a href="/care-team">Return to synthetic demo</a>
-    </main>
+    </main><SiteFooter />
   </>;
 }

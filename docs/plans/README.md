@@ -13,6 +13,8 @@ Give a worker one issue number and its plan. Start once the dependencies in the 
 | [Live follow-up](04b-live-follow-up.md) | #15, #16, #17 | Independent proof for transfer, hosted storage and messaging |
 | [Clean-checkout verification](05-submission-verification.md) | #18 | Exact candidate runs on port 3000 without keys |
 
+See also the [recording experience research and redesign](06-demo-experience.md) for the current homepage, scenario presentation and role-play guide.
+
 ## Shared implementation instructions
 
 Read [AGENTS.md](../../AGENTS.md), the [tracker](../tracker.md), the issue and its prerequisites. Use the [TRD](../TRD.md) for API and persistence contracts, [user flows](../Userflow.md) for transitions and [product requirements](../product.md) for the synthetic routing policy. Inspect merged code before choosing paths or dependencies. Follow the repository’s skill, PR and evidence requirements. Keep each PR to its assigned issue and update the tracker and changelog with checks actually run.

@@ -57,3 +57,7 @@ The submission must contain roughly 300 or more lines of original application co
 Eigi is the selected live provider. Start with [the Eigi setup and acceptance guide](docs/eigi-integration.md) and [`.env.example`](.env.example). The default app stays key-free. The optional `live` Compose profile starts a restricted ingress for an HTTPS tunnel; private records remain on the local backend. The [operator workspace](http://localhost:3000/live) reviews live role-play calls using an in-memory operator token. No automated real call or message is enabled.
 
 Telegram prototype summaries are available in [PR #32](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/32) through the private call-review workspace; see [setup and observed receipt](docs/eigi-integration.md#telegram-prototype-summary-17--pr-32). Sending is opt-in and separate from the synthetic scenario buttons.
+
+### Recording the frontend demo
+
+Open the homepage on port 3000, choose **Explore the demo**, and run the three sample scenarios. The **Demo guide** at `/instructions` gives the recording sequence, expected saved outcomes, Hindi role-play replies and optional live-call operator steps. Sample mode needs no `.env` and contacts nobody. Private saved-call review remains at `/live`.

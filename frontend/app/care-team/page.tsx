@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ArrowRight, ClipboardCheck } from "lucide-react";
+import { SiteHeader, SiteFooter } from "../site-header";
 import { CheckInRecord, checkInId, historyLimit, read, useRecordRead, type Detail, type Summary } from "../check-in-record";
 import { FollowUp } from "../follow-up";
 import { ScenarioControls } from "../scenarios";
@@ -34,13 +36,11 @@ function Workspace({ patient }: { patient: Patient }) {
 
   return <>
     <ScenarioControls patientId={patient.id} timezone={patient.timezone} refresh={refresh} onSaved={(next) => { select(next); refresh(); }} />
-    <section className="surface" aria-labelledby="phone-checkin-title">
-      <h2 id="phone-checkin-title">Phone check-in</h2>
-      <p id="phone-checkin-note" className="muted">Live phone check-ins are not connected for this demo. Use the scenarios above to explore the full check-in and follow-up flow.</p>
-      <button className="button secondary" type="button" disabled aria-describedby="phone-checkin-note">Start phone check-in · Not connected</button>
-      <p className="meta">Regular calls and doctor transfers are off. <a href="/live">Review saved live tests</a> · Operator access required</p>
-    </section>
-    <div className="work-areas">
+    {saved && <section className={`outcome-strip ${saved.severity ?? ""}`} aria-labelledby="saved-outcome-title">
+      <ClipboardCheck aria-hidden="true" /><div><h2 id="saved-outcome-title">{saved.severity === "red" ? "Urgent incident recorded" : saved.severity === "warning" ? "A follow-up is needed" : saved.severity === "normal" ? "Check-in complete" : "Check-in in progress"}</h2><p>{saved.severity === "red" ? "Review the doctor incident below. Acknowledgement and resolution are separate actions." : saved.severity === "warning" ? "Review the ASHA visit task and the family summary below." : saved.severity === "normal" ? "Review the confirmed answers and saved family summary below." : "Answers appear as the scenario is saved."}</p></div><a href="#record">View record <ArrowRight aria-hidden="true" /></a>
+    </section>}
+    <div className="workspace-heading"><h2>From conversation to care</h2><p className="meta">Saved records and simulated recipient actions · No external contact</p></div>
+    <div className="work-areas" id="follow-up">
       <FollowUp patient={patient} detail={saved} {...{ revision, refresh, select }} />
       <CheckInRecord patientId={patient.id} timezone={patient.timezone} {...{ list, detail, id, select }} source={selection?.source} />
     </div>
@@ -79,17 +79,12 @@ export default function CareTeam() {
 
   return (
     <>
-      <header className="masthead">
-        <div className="shell masthead-inner">
-          <div className="identity"><a className="wordmark" href="/">Ovoz</a><span>Care team</span></div>
-          <span className="mode">{status.kind === "ready" && status.capabilities.mode === "demo" ? "Demo mode" : "Demo workspace"}</span>
-        </div>
-      </header>
-      <a className="skip-link" href="#main">Skip to main</a>
+      <SiteHeader active="demo" />
       <main id="main" className="shell workspace" tabIndex={-1}>
+        <div className="page-intro"><div><h1>Make the next step visible.</h1><p>Choose a day in Kamla’s life. See what was said, what was saved, and who follows up.</p></div><a className="text-link" href="/instructions">Follow the recording guide <ArrowRight aria-hidden="true" /></a></div>
         <section className="surface patient-strip" aria-labelledby="patient-title">
           <div>
-            <h1 id="patient-title">{patient ? patient.name : "Patient profile"}</h1>
+            <h2 id="patient-title">{patient ? patient.name : "Patient profile"}</h2>
             <p className="muted">{patient ? `${patient.age} years · ${patient.location}` : "Synthetic profile not loaded"}</p>
             <p className="meta">Hindi voice check-ins · Synthetic data only</p>
           </div>
@@ -123,6 +118,7 @@ export default function CareTeam() {
           </section>
         )}
       </main>
+      <SiteFooter />
     </>
   );
 }

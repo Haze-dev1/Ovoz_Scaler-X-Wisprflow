@@ -123,11 +123,12 @@ export function FollowUp({ patient, detail, revision, refresh, select }: {
   patient: { id: string; name: string; timezone: string }; detail: Detail | undefined;
   revision: number; refresh: () => void; select: Select;
 }) {
+  const [includeEarlier, setIncludeEarlier] = useState(false);
   const incidents = useRecordRead<Incident[]>("incidents", revision, true);
   const tasks = useRecordRead<Task[]>("tasks", revision, true);
   const clock = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: patient.timezone });
-  const doctorRows = incidents.result.kind === "ready" ? incidents.result.data.toSorted((a, b) => incidentRank(a) - incidentRank(b)) : [];
-  const visits = tasks.result.kind === "ready" ? tasks.result.data.filter(({ patient_id }) => patient_id === patient.id).toSorted((a, b) =>
+  const doctorRows = incidents.result.kind === "ready" ? incidents.result.data.filter((incident) => includeEarlier || incident.check_in_id === detail?.id).toSorted((a, b) => incidentRank(a) - incidentRank(b)) : [];
+  const visits = tasks.result.kind === "ready" ? tasks.result.data.filter(({ patient_id, check_in_id }) => patient_id === patient.id && (includeEarlier || check_in_id === detail?.id)).toSorted((a, b) =>
     Number(a.state === "completed") - Number(b.state === "completed") || a.created_at.localeCompare(b.created_at)) : [];
   const doctorActions = detail?.actions.filter(({ recipient_role }) => recipient_role === "doctor") ?? [];
   const ashaActions = detail?.actions.filter(({ recipient_role }) => recipient_role === "asha") ?? [];
@@ -135,6 +136,8 @@ export function FollowUp({ patient, detail, revision, refresh, select }: {
   return <section className="surface" aria-labelledby="follow-up-title">
     <div className="section-heading"><h2 id="follow-up-title">Follow-up</h2><a className="jump-link" href="#record">Jump to record</a></div>
     <p className="meta">Synthetic care team · Times in {patient.timezone}</p>
+    <label className="queue-scope"><input type="checkbox" checked={includeEarlier} onChange={(event) => setIncludeEarlier(event.target.checked)} /> Include earlier check-ins</label>
+    <p className="meta">{includeEarlier ? "Showing all saved follow-up tasks and incidents." : "Showing follow-up for the selected check-in."}</p>
     <ul className="rows">
       <li>
         <h3><TriangleAlert aria-hidden="true" /> Doctor <span>· Dr. Sharma</span></h3>
