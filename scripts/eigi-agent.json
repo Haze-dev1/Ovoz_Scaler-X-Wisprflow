@@ -1,0 +1,12 @@
+{
+  "agent_name": "Ovoz Hindi Check-in",
+  "agent_type": "OUTBOUND",
+  "agent_category": "Healthcare",
+  "agent_description": "Supervised Hindi chronic-care prototype. Requires authenticated ovoz_observe server tool before live use. No autonomous medical advice or external follow-up delivery.",
+  "stt": {"provider_name": "DEEPGRAM", "model_name": "nova-2", "language": "hi"},
+  "llm": {"provider_name": "GOOGLE", "model_name": "gemini-2.5-flash-lite", "params": {"temperature": 0.1}},
+  "tts": {"provider_name": "SARVAM", "model_name": "bulbul:v3", "language": "hi", "voice_id": "ritu", "params": {"speed": 0.9}},
+  "first_message_prompt": "नमस्ते। मैं ओवोज़, एक एआई सहायक हूँ।",
+  "tools": {"end_call": true, "transfer_call": false, "schedule_call": false, "background_audio": false},
+  "agent_mobile_number": []
+}
