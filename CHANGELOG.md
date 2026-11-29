@@ -6,6 +6,8 @@ Record meaningful repository and product changes under `Development` until a rel
 
 ### Added
 
+- Added a private Plivo readiness command that checks account access and the configured account number through read-only requests. Reports contain only status labels. [Issue #13](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/issues/13)
+
 - Recorded exact-commit no-key submission verification, browser timings and restart evidence, authored-code counting, and live limitations. [Issue #18](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/issues/18)
 
 - Added the responsive care-team shell, saved records and Hindi transcript, persisted follow-up actions, and three key-free replays through shared dialogue and routing. [PR #19](https://github.com/Haze-dev1/Ovoz_Scaler-X-Wisprflow/pull/19)

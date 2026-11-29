@@ -197,6 +197,8 @@ Validate destinations against an explicit authorized allowlist. Authenticate cal
 
 Opt-in private startup adds `plivo_intents`, `plivo_nonces` and `plivo_streams` in shared SQLite. Reservations reuse the shared records, and signed callbacks bind provider IDs without redialing or changing clinical state. Stream authorization is one-shot and durable; an inconclusive claim stays held. Default demo APIs, including dialogue, still read/write only synthetic records. See [the reconciliation acceptance matrix](plans/04-live-voice-integrations.md#crash-held-attempt-reconciliation-acceptance-matrix) for pending operator and provider evidence.
 
+The private Plivo preflight is an operator command run from the backend checkout. It uses the configured Auth ID and token only to read the Plivo account and configured caller record over HTTPS. It reports status labels, and its result never enables dispatch. Account readability and an inbound-voice flag leave outbound routing, KYC, callback ingress and actual handset caller ID unverified. The default Docker image and dashboard do not run or expose the preflight. See [Plan 4](plans/04-live-voice-integrations.md#private-plivo-readiness-check).
+
 Secrets stay server-side. Render transcript/notes as inert text; keep same-origin browser requests and avoid wildcard credentialed CORS. Redact logs and errors; store no raw recordings by default. Do not put real health records, contacts, or credentials in Git, screenshots, or tracker evidence. Real-data retention/deletion policy is unresolved and must be settled before enrolling patients.
 
 ### Live follow-up and optional capabilities
